@@ -3,3 +3,4 @@
 *.bak
 *.wsp
 command.txt
+__pycache__/

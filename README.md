@@ -1,47 +1,200 @@
-# Robot Epson C3: pick and place, stacking y Jenga
+# Epson C3: pick and place, stacking and Jenga
 
-Programas SPEL+ para un brazo Epson C3 de 6 ejes con herramienta de vacío, hechos en EPSON RC+ 5.0 (v5.4.7).
+Robotics project with a 6-axis **Epson C3** arm and a vacuum tool, programmed in **SPEL+** with
+EPSON RC+ 5.0 (v5.4.7).
 
-| Tarea | Qué hace | Carpeta |
+The same arm does three tasks. It moves tokens and blocks from an infeed to a tray, stacks them
+into an alternating tower, and works with a Jenga tower: one program builds it floor by floor and
+another pulls pieces out of it.
+
+![The three tasks: filled tray, stacked tower and Jenga tower](results/overview.png)
+
+**[Project website](https://mauricioarielortizcampos-dev.github.io/robot-epson-c3/)** (in Spanish,
+with an interactive Jenga tower) | **[README en español](README.es.md)**
+
+> **AI disclosure.** The stacking and Jenga programs, the analysis scripts, the website and this
+> README were developed with an AI assistant (Claude, by Anthropic). The pick and place program
+> is adapted from the `PickPlaceDEMO` project.
+
+---
+
+## Status (2026-12-07)
+
+| Part | Content | Status |
 |---|---|---|
-| **Pick and place** | Toma 3 tokens y 3 blocks del alimentador, los alinea y los deja en la bandeja | [`pick-and-place/`](pick-and-place/) |
-| **Stacking** | Arma una torre alternando 6 bloques y 6 fichas | [`stacking/`](stacking/) |
-| **Jenga** | Arma una torre de Jenga girando cada nivel 90°, y saca piezas centrales de una torre ya armada | [`jenga/`](jenga/) |
+| 1 | Pick and place: infeed, alignment, tray | ✅ points taught on the robot, ⏳ one move to review (C2) |
+| 2 | Stacking: alternating tower of 12 pieces | ✅ full cycle in the simulator, ⏳ P10–P12 to teach on the robot |
+| 3 | Jenga: build the tower, turning each floor 90° | ✅ program written, ⏳ tool and travel height to fix (C7, C8) |
+| 4 | Jenga: pull the centre pieces of floors 5, 6 and 7 | ✅ front face taught, ⏳ right face to teach (C10) |
+| 5 | Jenga: pull pieces and place them on top | ⏳ unfinished, stopped by error 4066 |
+| 6 | Photos and video of the robot | ⏳ to do |
 
-`index.html` es la página web del proyecto. Se publica con GitHub Pages desde la raíz del repositorio.
+## Verification
 
-## Estado de cada programa
+`calc/verify.py` reads the numbers from the SPEL+ programs and checks the geometry without the
+robot. 6 of 10 checks pass.
 
-| Programa | Estado |
+| Check | Task | What | Measured | Target | Status |
+|---|---|---|---|---|---|
+| C1 | Pick and place | Pieces moved per cycle | 3 tokens + 3 blocks | 3 + 3 | **PASS** |
+| C2 | Pick and place | Moves below the taught plane | 1: `Move Align_Block +X(-5) -Z(5)` | 0 | **REVISE** |
+| C3 | Stacking | Sequence alternates block and token | 12 pieces, no repeats | no repeats | **PASS** |
+| C4 | Stacking | Final tower height | 72 mm | 72 mm | **PASS** |
+| C5 | Stacking | Last block pick height vs simulator cell | 16 mm | 16 mm | **PASS** |
+| C6 | Jenga build | Smallest gap between pieces in a level | 0.5 mm | > 0 mm | **PASS** |
+| C7 | Jenga build | Carried piece clears the finished 18-level tower | -39.4 mm (fits up to 15 levels) | > 0 mm | **REVISE** |
+| C8 | Jenga build | Same tool as the other programs | Tool 8 | Tool 1 | **REVISE** |
+| C9 | Jenga pull | Straight pull vs piece length | 105 mm | > 75 mm | **PASS** |
+| C10 | Jenga pull | Planned pieces reachable (floors 5, 6, 7) | 1 or 2 of 3, by tower orientation | 3 of 3 | **PENDING** |
+
+**C2.** Every other retreat in `Alignment_Block` goes up (`+Z`), but this move goes 5 mm below the
+taught point. It may be a sign left over from an earlier version whose Z axis pointed down. Check it
+at low speed.
+
+**C7.** The program travels at the height of `Retract_Safe` (Z = 245.6 mm). The check assumes the
+table is at Z = 0 of the robot and the piece hangs 15 mm below the nozzle. Two fixes:
+
+| Option | Result |
 |---|---|
-| `pick-and-place/` | Versión más reciente, con puntos enseñados en el robot |
-| `stacking/` | Ciclo completo probado en el simulador: 12 piezas, 72 mm, 106 s en `Power Low`. Los puntos P10–P12 son los del simulador |
-| `stacking/simulador/` | Versión con coordenadas fijas para la escena del simulador |
-| `jenga/armar-torre/` | Arma la torre desde cero. Revisar `Tool` antes de usarlo (ver su README) |
-| `jenga/sacar-piezas/` | Saca por el frente. La cara derecha está desactivada hasta enseñar `Ori_Derecha` |
-| `jenga/experimental-jugar/` | Sin terminar: dio el error 4066 al poner el nozzle horizontal |
+| Set `NumNiveles` to 15 or less | the carried piece passes above the finished tower, with 5.6 mm to spare at 15 floors |
+| Raise `ZViaje` above 285 mm | allows the full 18 floors, if the arm reaches that height |
 
-## Configuración común
+**C8.** `jenga/armar-torre/Main.prg` selects `Tool 8`, but the current points are for `Tool 1`.
 
-- **Herramienta:** `Tool 1`, con el TCP en la punta de la ventosa.
-- **Vacío:** salida digital `8` (`On 8` toma, `Off 8` suelta).
-- **Locals:** se guardan en el controlador, no en el proyecto. Hay que definirlos con *Robot Manager → Locals* en cada celda.
-- **Puntos:** cada carpeta trae un `puntos.csv` de referencia. Dependen de la posición de los fixtures, así que hay que enseñarlos de nuevo en otra celda.
+**C10.** Floors alternate direction, so some centre pieces only come out through the right face.
+The program skips them until `Ori_Derecha` is taught and `DerechaLista` is set to `True`.
 
-## Cómo usar un programa
+## Robot cell
 
-1. En RC+ 5.0, crea un proyecto nuevo y agrega los archivos `.prg` y `.inc` de la carpeta.
-2. Define `Tool 1` y los Locals que indica el README de la tarea.
-3. Enseña los puntos en *Jog & Teach* con `Tool 1` seleccionado, usando las mismas etiquetas o números.
-4. Compila con *Project → Rebuild*.
-5. Haz la primera prueba en `Power Low`, a baja velocidad y con la mano en el paro de emergencia.
+| Item | Value |
+|---|---|
+| Robot | Epson C3, 6 axes (the simulator uses the C3-A600S) |
+| Tool | Vacuum nozzle, `Tool 1`, TCP at the tip |
+| Vacuum | digital output 8 (`On 8` picks, `Off 8` releases) |
+| Tokens and blocks | 6 mm high |
+| Jenga piece | 75 × 25 × 15 mm, 3 per floor |
 
-> Varios programas traen `Power High`. Cámbialo a `Power Low` para la primera prueba en una celda nueva.
+| Task | Local 1 | Local 2 | Local 3 |
+|---|---|---|---|
+| Pick and place | infeed | alignment fixture | tray |
+| Jenga | tower being built | finished tower, for pulling | not used |
 
-## Errores que aparecieron
+Locals are stored in the controller, not in the project. The two tasks use the same numbers for
+different fixtures, so check them when you change task.
 
-| Error | Causa | Solución |
+## Tasks → programs
+
+| Task | What it does | Program | Points |
+|---|---|---|---|
+| Pick and place | 3 tokens, then 3 blocks, from infeed to tray | [`Program.prg`](pick-and-place/Program.prg) | [`puntos.csv`](pick-and-place/puntos.csv) |
+| Stacking | 6 blocks and 6 tokens in an alternating tower | [`Main.prg`](stacking/Main.prg), [`Stacking.prg`](stacking/Stacking.prg), [`Config.inc`](stacking/Config.inc) | [`puntos.csv`](stacking/puntos.csv) |
+| Stacking, simulator | same task with fixed coordinates | [`stacking/simulador/`](stacking/simulador/) | computed in the program |
+| Jenga, build | up to 18 floors, 3 pieces per floor | [`armar-torre/Main.prg`](jenga/armar-torre/Main.prg) | [`puntos.csv`](jenga/puntos.csv) |
+| Jenga, pull | centre pieces of floors 5, 6 and 7 | [`sacar-piezas/Main.prg`](jenga/sacar-piezas/Main.prg) | [`puntos.csv`](jenga/puntos.csv) |
+| Jenga, play | pull 6 pieces and place them on top (unfinished) | [`experimental-jugar/Main.prg`](jenga/experimental-jugar/Main.prg) | [`puntos.csv`](jenga/puntos.csv) |
+
+## Results
+
+### Pick and place
+
+![Taught points at the infeed, the alignment fixture and the tray](results/pick_and_place_points.png)
+
+- Each piece is picked from the top of its pile, released in the alignment fixture, pushed into
+  place and picked again before going to the tray.
+- Only one tray position per type is taught. The other slots are 30 mm apart along X.
+
+### Stacking
+
+![Pick height in each pile and tower height after each piece](results/stacking_heights.png)
+
+- Four taught points are enough. The program computes every other height.
+- Simulator run: 12 pieces, 72 mm tower, 106 s in `Power Low`.
+- `ProbarPuntos` visits every point slowly before the first cycle. If a point is missing, the
+  program names it and does not move.
+
+### Jenga: building
+
+![Piece positions on odd and even floors](results/jenga_levels.png)
+
+- The robot always picks a piece the same way and turns it 90° on alternate floors.
+- `NumNiveles` sets the height. `NivelInicial` and `PosInicial` resume a half-built tower.
+- `ModoPick` chooses who loads the pieces: an operator puts each one on the nozzle (1), or the robot
+  takes them in groups of three (2).
+
+### Jenga: pulling
+
+- With the nozzle horizontal, the robot grips the end of the piece, pulls it 105 mm in a straight
+  line at 30 mm/s and drops it away from the tower.
+- At the start it asks for the number of floors and the direction of the top one, and works out
+  which face each piece comes out of.
+
+### Errors found
+
+| Error | Cause | Fix |
 |---|---|---|
-| **4066** al poner el nozzle horizontal | El punto calculado heredaba la configuración de muñeca de `Retract_Safe` | Enseñar `Ori_Frente` en la postura real, que guarda `Wrist = Flip` |
-| **1107** función no soportada | Apareció al usar `LJM` / `AutoLJM`; el firmware del controlador es más antiguo que RC+ | Quitar `LJM` y revisar las banderas del punto enseñado |
-| La punta quedaba de lado | `Jenga_Base` y `Jenga_Origen` se enseñaron con otra orientación | Copiar U, V y W de `Retract_Safe` |
+| 4066 with the nozzle horizontal | the computed point copied the wrist configuration of `Retract_Safe` | teach `Ori_Frente` in the real pose, which stores `Wrist = Flip` |
+| 1107 when using `LJM` | the controller firmware is older than RC+ | remove `LJM` and check the flags of the taught point |
+| Nozzle pointing sideways | tower points taught with another orientation | copy U, V and W from `Retract_Safe` |
+
+## Pipeline
+
+```
+pick-and-place/*.prg ─┐
+stacking/*.prg, *.inc ─┼─> EPSON RC+ 5.0 ──> simulator or Epson C3
+jenga/*/Main.prg ─────┘
+        │
+        └─> calc/params.py ─┬─> verify.py ──> results/verification.md
+            (reads the      └─> plots.py ───> results/*.png
+             programs and
+             puntos.csv)
+```
+
+The checks and figures read the programs directly. After changing a parameter, run them again and
+copy the new table into this README.
+
+## How to run
+
+**On the robot or the simulator**
+
+1. Create a project in EPSON RC+ 5.0 and add the `.prg` and `.inc` files of one task.
+2. Define `Tool 1` and the Locals of the cell in *Robot Manager*.
+3. Teach the points with `Tool 1` selected, using the labels or numbers in `puntos.csv`.
+4. Build the project with *Project → Rebuild*.
+5. Change `Power High` to `Power Low` for the first run. Keep the speed low and a hand on the
+   emergency stop.
+
+**Checks and figures** (Python 3; only `plots.py` needs matplotlib)
+
+```bash
+cd calc
+python verify.py    # results/verification.md
+python plots.py     # results/*.png
+```
+
+## Assumptions to confirm
+
+1. Tokens and blocks are exactly 6 mm high. Measure them with a caliper.
+2. The stacking points P10–P12 come from the simulator and do not match the real cell.
+3. The Jenga pieces are the standard 75 × 25 × 15 mm, with 0.5 mm between them.
+4. The table is at Z = 0 of the robot for the travel-height check (C7).
+5. The vacuum sensor check is off in the programs, so they do not detect a dropped piece.
+
+## Progress log
+
+- **2026-11-23**: stacking program written and run in the RC+ simulator, with a version for the real
+  robot based on four taught points.
+- **2026-11-26**: pick and place adapted to the real robot.
+- **2026-12-02**: latest pick and place points. Jenga project started, with the program that builds
+  the tower.
+- **2026-12-04**: horizontal nozzle for Jenga. `Ori_Frente` taught after error 4066, and the program
+  reduced to pulling the centre pieces of floors 5, 6 and 7.
+- **2026-12-07**: repository and website published. Geometry checks added, which found the Jenga
+  travel height problem (C7).
+
+## Next steps
+
+1. Review the `-Z(5)` move in pick and place (C2).
+2. Fix the tool and the travel height in the Jenga building program (C7, C8).
+3. Teach `Ori_Derecha` and pull the remaining pieces (C10).
+4. Teach P10–P12 and run the stacking cycle on the real robot.
+5. Add photos and video of the three tasks.
