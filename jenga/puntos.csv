@@ -1,0 +1,7 @@
+punto,etiqueta,local,X,Y,Z,U,V,W,hand,elbow,wrist,J4Flag,J6Flag,descripcion
+P1,Jenga_Pick,0,342.496,12.509,94.739,0,0,-180,Righty,Above,NoFlip,0,0,Pick de la pieza (modo 1: en el aire)
+P2,Jenga_Base,1,0,0,0,29.889,0.002,-179.992,Righty,Above,NoFlip,0,0,Esquina inf. izq. de la torre (pasar a Local 4)
+P3,Jenga_Origen,2,0,0,0,29.889,0.002,-179.992,Righty,Above,NoFlip,0,0,Torre armada (se desarma)
+P4,Ori_Frente,0,534.766,165.36,56.825,89.996,-60.111,90.012,Righty,Above,Flip,0,0,Nozzle horizontal hacia +X (frente)
+P5,Ori_Derecha,0,341.441,34.785,245.628,29.889,0.002,-179.992,Righty,Above,NoFlip,0,0,Nozzle horizontal hacia +Y (derecha)
+P10,Retract_Safe,0,341.441,34.785,245.628,29.889,0.002,-179.992,Righty,Above,NoFlip,0,0,Posicion segura
