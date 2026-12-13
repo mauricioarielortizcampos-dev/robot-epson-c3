@@ -1,0 +1,12 @@
+punto,etiqueta,local,X,Y,Z,U,V,W,hand,elbow,wrist,J4Flag,J6Flag,descripcion
+P0,HOME,0,0,350,505,90,0,180,Righty,Above,NoFlip,0,0,
+P2,Infeed_Token,2,19.5,14.84,0,0,0,0,Righty,Above,NoFlip,0,0,
+P3,Infeed_Block,2,25,38.68,0,0,0,0,Righty,Above,NoFlip,0,0,
+P4,Align_Token,1,19.5,14.84,0,0,0,0,Righty,Above,NoFlip,0,0,
+P5,Align_Block,1,25,38.68,0,0,0,0,Righty,Above,NoFlip,0,0,
+P6,Tray_Token,3,-25,45,0,0,0,0,Righty,Above,NoFlip,0,0,
+P7,Tray_Block,3,-25,15,0,90,0,0,Righty,Above,NoFlip,0,0,
+P8,,0,0,0,0,0,0,0,Righty,Above,NoFlip,0,0,
+P10,Retract_Safe,0,354.655,55.917,95.032,90,0,180,Righty,Above,NoFlip,0,0,
+P11,Retract_Align,0,0,0,0,0,0,0,Righty,Above,NoFlip,0,0,
+P13,P_0,1,-35.866,228.802,322.275,56.607,-61.024,180,Righty,Above,NoFlip,0,0,

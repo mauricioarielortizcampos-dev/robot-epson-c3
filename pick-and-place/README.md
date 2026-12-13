@@ -10,6 +10,8 @@ Mueve 3 tokens y después 3 blocks desde el alimentador hasta la bandeja, pasand
 
 - `Program.prg`: programa completo.
 - `puntos.csv`: puntos del proyecto. El programa usa los siete de abajo.
+- `simulador/Program.prg`: versión para el simulador de RC+ (proyecto `PickAndPlaceSimu`). Define dentro del programa los Locals 1–3, `Tool 1` (ventosa a 95.17 mm) y los puntos de las estaciones, medidos sobre los modelos STEP de la escena. Usa `Retract_Safe` de `simulador/puntos.csv`.
+- `simulador/puntos.csv`: puntos del proyecto del simulador.
 
 | Punto | Local | Uso |
 |---|---|---|

@@ -87,6 +87,7 @@ different fixtures, so check them when you change task.
 | Task | What it does | Program | Points |
 |---|---|---|---|
 | Pick and place | 3 tokens, then 3 blocks, from infeed to tray | [`Program.prg`](pick-and-place/Program.prg) | [`puntos.csv`](pick-and-place/puntos.csv) |
+| Pick and place, simulator | same task, Locals, Tool and station points set in the program for the simulator scene | [`simulador/Program.prg`](pick-and-place/simulador/Program.prg) | [`puntos.csv`](pick-and-place/simulador/puntos.csv) |
 | Stacking | 6 blocks and 6 tokens in an alternating tower | [`Main.prg`](stacking/Main.prg), [`Stacking.prg`](stacking/Stacking.prg), [`Config.inc`](stacking/Config.inc) | [`puntos.csv`](stacking/puntos.csv) |
 | Stacking, simulator | same task with fixed coordinates | [`stacking/simulador/`](stacking/simulador/) | computed in the program |
 | Jenga, build | up to 18 floors, 3 pieces per floor | [`armar-torre/Main.prg`](jenga/armar-torre/Main.prg) | [`puntos.csv`](jenga/puntos.csv) |

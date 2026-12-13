@@ -15,6 +15,7 @@ Programas SPEL+ para un brazo Epson C3 de 6 ejes con herramienta de vacío, hech
 | Programa | Estado |
 |---|---|
 | `pick-and-place/` | Versión más reciente, con puntos enseñados en el robot |
+| `pick-and-place/simulador/` | Versión para la escena del simulador: define los Locals, `Tool 1` y los puntos de las estaciones dentro del programa |
 | `stacking/` | Ciclo completo probado en el simulador: 12 piezas, 72 mm, 106 s en `Power Low`. Los puntos P10–P12 son los del simulador |
 | `stacking/simulador/` | Versión con coordenadas fijas para la escena del simulador |
 | `jenga/armar-torre/` | Arma la torre desde cero. Revisar `Tool` antes de usarlo (ver su README) |
