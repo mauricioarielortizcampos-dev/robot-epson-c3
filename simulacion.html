@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escena 3D del simulador · Robot Epson C3</title>
+<style>
+  :root { --bg:#f6f5f2; --fg:#1d1d1b; --mut:#6b6a66; --line:#dcdad4; --acc:#1f5fa8; --card:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16171a; --fg:#ecebe8; --mut:#a3a29d; --line:#33343a; --acc:#6aa5ec; --card:#1f2024; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--fg); }
+  header { padding:16px 20px 8px; display:flex; flex-wrap:wrap; gap:8px 20px; align-items:baseline; }
+  header h1 { font-size:20px; margin:0; }
+  header a { color:var(--acc); }
+  .tabs { display:flex; gap:6px; padding:0 20px; flex-wrap:wrap; }
+  .tabs button { font:inherit; padding:6px 14px; border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:999px; cursor:pointer; }
+  .tabs button[aria-pressed="true"] { background:var(--acc); border-color:var(--acc); color:#fff; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; padding:12px 20px 20px; }
+  @media (max-width:860px) { main { grid-template-columns:1fr; } }
+  #view { position:relative; height:min(68vh,640px); min-height:380px; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); }
+  #view canvas { display:block; width:100%; height:100%; }
+  #load { position:absolute; inset:0; display:grid; place-items:center; color:var(--mut); }
+  .ctrl { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .ctrl button { font:inherit; padding:6px 14px; border-radius:6px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; min-width:84px; }
+  .ctrl input[type=range] { flex:1; min-width:160px; }
+  aside { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; font-size:14px; }
+  aside h2 { font-size:15px; margin:0 0 6px; }
+  aside code, .linea code { font:13px ui-monospace,Consolas,monospace; }
+  .linea { margin-top:8px; padding:8px 10px; border-radius:6px; background:var(--bg); min-height:2.6em; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; margin:8px 0; }
+  dt { color:var(--mut); } dd { margin:0; font-variant-numeric:tabular-nums; }
+  .mut { color:var(--mut); font-size:13px; }
+  ul { padding-left:18px; margin:6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Escena 3D del simulador</h1>
+  <a href="./">← Volver a la página del proyecto</a>
+  <a href="https://github.com/mauricioarielortizcampos-dev/robot-epson-c3/tree/main/simulacion">Modelos y posiciones</a>
+</header>
+<div class="tabs" role="group" aria-label="Programa">
+  <button data-escena="pnp" aria-pressed="true">Pick and place</button>
+  <button data-escena="stack" aria-pressed="false">Stacking</button>
+</div>
+<main>
+  <div>
+    <div id="view"><div id="load">Cargando modelos…</div></div>
+    <div class="ctrl">
+      <button id="play">▶ Reproducir</button>
+      <input id="t" type="range" min="0" max="1000" value="0" aria-label="Avance del programa">
+      <label>Velocidad
+        <select id="vel"><option>0.5</option><option selected>1</option><option>2</option><option>4</option></select>×
+      </label>
+    </div>
+    <div class="linea" id="linea" aria-live="polite"></div>
+  </div>
+  <aside>
+    <h2 id="titulo"></h2>
+    <p id="desc" class="mut"></p>
+    <dl>
+      <dt>Función</dt><dd id="fn">—</dd>
+      <dt>TCP (robot)</dt><dd id="tcp">—</dd>
+      <dt>Vacío (salida 8)</dt><dd id="vac">Off</dd>
+      <dt>Piezas colocadas</dt><dd id="cnt">0</dd>
+    </dl>
+    <p class="mut">Arrastra para girar, rueda para acercar, clic derecho para mover.
+    Coordenadas en mm, en el sistema del robot (escena = robot + (80, −70, 0)).</p>
+    <p class="mut">El brazo es un modelo simplificado del C3 (alturas y largos aproximados);
+    los fixtures, la bandeja, las piezas y la ventosa son los modelos STEP reales de la escena.
+    Los tiempos de la animación no son los del controlador.</p>
+  </aside>
+</main>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ---------- Escenas (valores tomados de los programas del simulador) ----------
+// Locals de pick-and-place/simulador/Program.prg. En los tres el eje Z del Local
+// está invertido (-Z = subir). V=180 invierte X; W=180 invierte Y.
+const LOCALS = {
+  0: { o:[0,0,0],               s:[ 1, 1, 1] },
+  1: { o:[-220.556, 335.0, 10], s:[-1, 1,-1] },   // Alignment Fixture, XY(...,0,180,0)
+  2: { o:[ 251.667, 386.111,10], s:[ 1,-1,-1] },  // Infeed Fixture,   XY(...,0,0,180)
+  3: { o:[ -58.333, 438.0, 10], s:[-1, 1,-1] },   // Part Tray,        XY(...,0,180,0)
+};
+const pt = (l, x, y, z, u=0) => ({ l, x, y, z, u });
+const off = (p, dx=0, dy=0, dz=0) => ({ ...p, x:p.x+dx, y:p.y+dy, z:p.z+dz });
+const toRobot = p => { const L = LOCALS[p.l]; return [L.o[0]+L.s[0]*p.x, L.o[1]+L.s[1]*p.y, L.o[2]+L.s[2]*p.z]; };
+
+function programaPnP(R) {
+  const H = 6, RS = pt(0, 354.655, 55.917, 95.032);
+  const IT = pt(2,-42.5,13.16,-6), IB = pt(2,-34.5,37.5,-6);
+  const AT = pt(1,-42.5,13.16,-6), AB = pt(1,-34.5,37.5,-6);
+  const TT = pt(3,-25,45,0), TB = pt(3,-25,15,0,90);
+  R.fn('main'); R.go(RS, 'Go Retract_Safe');
+  for (const [tipo, I, A, T] of [['Token', IT, AT, TT], ['Block', IB, AB, TB]]) {
+    for (let id = 2; id >= 0; id--) {
+      R.fn(`Pick_Infeed_${tipo}(${id})`);
+      R.go(off(I,0,0,-(50+id*H)), `Go Infeed_${tipo} -Z(50 + id*${tipo}Height) CP`);
+      R.move(off(I,0,0,-id*H), `Move Infeed_${tipo} -Z(id*${tipo}Height)`);
+      R.on(); R.wait(0.5);
+      if (tipo === 'Token') R.move(off(I,-1,0,-(80+id*H)), 'Move Infeed_Token +X(-1) -Z(80 + id*TokenHeight) CP');
+      else R.move(off(I,-1,1,-(80+id*H)), 'Move Infeed_Block +X(-1) +Y(1) -Z(80 + id*BlockHeight) CP');
+      R.fn(`Alignment_${tipo}(${id})`);
+      R.go(off(A,0,0,-20), `Go Align_${tipo} -Z(20) CP`);
+      R.move(A, `Move Align_${tipo}`); R.off();
+      if (tipo === 'Token') {
+        R.move(off(A,5), 'Move Align_Token +X(5)');
+        R.move(off(A,5,0,-5), 'Move Align_Token +X(5) -Z(5) CP');
+      } else {
+        R.move(off(A,0,-5), 'Move Align_Block +Y(-5)');
+        R.move(off(A,5,-6), 'Move Align_Block +X(5) +Y(-6) CP');
+        R.move(off(A,5,-6,-5), 'Move Align_Block +X(5) +Y(-6) -Z(5) CP');
+      }
+      R.go(off(A,0,0,-5), `Go Align_${tipo} -Z(5) CP`);
+      R.move(A, `Move Align_${tipo}`); R.on(); R.wait(0.5);
+      R.move(off(A,0,0,-20), `Move Align_${tipo} -Z(20) CP`);
+      R.fn(`Place_Tray_${tipo}(${id})`);
+      const Tid = off(T, -30*id, -0.05*id);
+      R.go(off(Tid,0,0,-50), `Go Tray_${tipo} +X(-30*id) +Y(-0.05*id) -Z(50) CP`);
+      R.move(Tid, `Move Tray_${tipo} +X(-30*id) +Y(-0.05*id)`);
+      R.off(); R.wait(0.5);
+      R.move(off(Tid,0,0,-80), `Move Tray_${tipo} +X(-30*id) +Y(-0.05*id) -Z(80) CP`);
+    }
+  }
+  R.fn('main'); R.go(RS, 'Go Retract_Safe');
+}
+
+// stacking/simulador: Config.inc, Main.prg y Stacking.prg
+const STK = { NF:6, NB:6, AF:6, AB:6, BLQ:[224,339,10], FCH:[209.167,372.951,10], TOR:[250,260,0], APROX:60 };
+function programaStack(R) {
+  const RS = pt(0, 455.033, 16.07, 315.102);
+  const P20 = pt(0, STK.BLQ[0], STK.BLQ[1], STK.BLQ[2]+STK.AB);
+  const P21 = pt(0, STK.FCH[0], STK.FCH[1], STK.FCH[2]+STK.AF);
+  const P22 = pt(0, ...STK.TOR);
+  let gF = 0, gB = 0, gAlt = 0, turno = 1;
+  R.fn('main'); R.go(RS, 'Go Retract_Safe');
+  const tomar = (P, n, nom) => {
+    const z = (n.N - 1 - n.g) * n.h;
+    R.fn(nom);
+    R.go(off(P,0,0,z+STK.APROX), `Go ${n.p} +Z(z + APROX)`);
+    R.move(off(P,0,0,z), `Move ${n.p} +Z(z)`);
+    R.on(); R.wait(0.3);
+    R.move(off(P,0,0,z+STK.APROX), `Move ${n.p} +Z(z + APROX)`);
+  };
+  const dejar = alto => {
+    const z = gAlt + alto;
+    R.fn(`DejarEnTorre(${alto})`);
+    R.go(off(P22,0,0,z+STK.APROX), 'Go P22 +Z(z + APROX)');
+    R.move(off(P22,0,0,z), 'Move P22 +Z(z)');
+    R.off(); R.wait(0.2);
+    R.move(off(P22,0,0,z+STK.APROX), 'Move P22 +Z(z + APROX)');
+    gAlt += alto;
+  };
+  while (gF < STK.NF || gB < STK.NB) {
+    if ((turno === 1 && gB < STK.NB) || gF >= STK.NF) {
+      tomar(P20, { N:STK.NB, g:gB, h:STK.AB, p:'P20' }, 'TomarBloque'); gB++; dejar(STK.AB); turno = 0;
+    } else {
+      tomar(P21, { N:STK.NF, g:gF, h:STK.AF, p:'P21' }, 'TomarFicha'); gF++; dejar(STK.AF); turno = 1;
+    }
+  }
+  R.fn('main'); R.go(RS, 'Go Retract_Safe');
+}
+
+const ESCENAS = {
+  pnp: {
+    titulo: 'Pick and place (simulador)',
+    desc: 'pick-and-place/simulador/Program.prg: 3 tokens y luego 3 blocks, del alimentador a la estación de alineación y de ahí a la bandeja.',
+    objetos: [
+      { m:'Infeed_Fixture',    o:[251.667, 386.111, 10], rz:180 },
+      { m:'Alignment_Fixture', o:[-220.556, 335.0, 10],  rz:0 },
+      { m:'Part_Tray',         o:[-58.333, 438.0, 10],   rz:0 },
+    ],
+    piezas: () => {
+      const a = [];
+      for (let i = 0; i < 3; i++) a.push({ m:'Token', p:[209.167, 372.951, 10+6*i], rz:0 });
+      for (let i = 0; i < 3; i++) a.push({ m:'Block', p:[217.167, 348.611, 10+6*i], rz:180 });
+      return a;
+    },
+    programa: programaPnP,
+  },
+  stack: {
+    titulo: 'Stacking (simulador)',
+    desc: 'stacking/simulador: arma una torre alternando bloque y ficha (6 + 6 piezas de 6 mm) hasta vaciar las dos pilas.',
+    objetos: [ { m:'Infeed_Fixture', o:[251.667, 386.111, 10], rz:180 } ],
+    piezas: () => {
+      const a = [];
+      for (let i = 0; i < STK.NB; i++) a.push({ m:'Block', p:[STK.BLQ[0], STK.BLQ[1], STK.BLQ[2]+6*i], rz:180 });
+      for (let i = 0; i < STK.NF; i++) a.push({ m:'Token', p:[STK.FCH[0], STK.FCH[1], STK.FCH[2]+6*i], rz:0 });
+      return a;
+    },
+    programa: programaStack,
+  },
+};
+
+// ---------- Línea de tiempo ----------
+function compilar(esc) {
+  const ev = []; let cur = null, fn = '', t = 0;
+  const VGO = 350, VMOVE = 160;
+  const tramo = (p, txt, v, min) => {
+    const q = toRobot(p);
+    const d = cur ? Math.hypot(q[0]-cur[0], q[1]-cur[1], q[2]-cur[2]) : 0;
+    const dur = cur ? Math.max(min, d / v) : 0.01;
+    ev.push({ k:'mv', t0:t, t1:t+dur, a:cur || q, b:q, u:p.u || 0, fn, txt });
+    t += dur; cur = q;
+  };
+  const R = {
+    fn: f => { fn = f; },
+    go: (p, txt) => tramo(p, txt, VGO, 0.35),
+    move: (p, txt) => tramo(p, txt, VMOVE, 0.15),
+    on:  () => { ev.push({ k:'on',  t0:t, t1:t+0.05, fn, txt:'On 8' });  t += 0.05; },
+    off: () => { ev.push({ k:'off', t0:t, t1:t+0.05, fn, txt:'Off 8' }); t += 0.05; },
+    wait: s => { ev.push({ k:'w', t0:t, t1:t+s, fn, txt:`Wait ${s}` }); t += s; },
+  };
+  esc.programa(R);
+  return { ev, T:t };
+}
+
+// ---------- Robot simplificado (C3, medidas aproximadas) ----------
+const D1 = 320, A1 = 100, L2 = 250, L3 = 250, D6 = 65, TOOL = 95.17;
+function ik(tip) {
+  const w = [tip[0], tip[1], tip[2] + TOOL + D6];
+  const th1 = Math.atan2(w[1], w[0]);
+  const r = Math.hypot(w[0], w[1]) - A1, dz = w[2] - D1;
+  const d = Math.min(Math.hypot(r, dz), L2 + L3 - 1e-3);
+  const a = Math.atan2(dz, r), b = Math.acos((L2*L2 + d*d - L3*L3) / (2*L2*d));
+  const h = [Math.cos(th1), Math.sin(th1)];
+  const j2 = [A1*h[0], A1*h[1], D1];
+  const ea = a + b;
+  const j3 = [j2[0] + L2*Math.cos(ea)*h[0], j2[1] + L2*Math.cos(ea)*h[1], j2[2] + L2*Math.sin(ea)];
+  return { th1, j2, j3, w, fl:[tip[0], tip[1], tip[2] + TOOL] };
+}
+
+// ---------- Three.js ----------
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const oscuro = matchMedia('(prefers-color-scheme: dark)').matches;
+scene.background = new THREE.Color(oscuro ? 0x1f2024 : 0xffffff);
+const cam = new THREE.PerspectiveCamera(40, 1, 5, 6000);
+cam.up.set(0, 0, 1);
+const ctl = new OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, 1.6));
+const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.position.set(400, -600, 900); scene.add(sol);
+
+const mesa = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1100), new THREE.MeshStandardMaterial({ color: oscuro ? 0x3a3c42 : 0xd9d6ce, roughness:0.95 }));
+mesa.position.set(50, 220, -0.2); scene.add(mesa);
+const grid = new THREE.GridHelper(1400, 28, 0x9a978f, 0xb8b5ad); grid.rotation.x = Math.PI/2; grid.position.set(50, 220, 0); grid.material.opacity = 0.35; grid.material.transparent = true; scene.add(grid);
+const ejes = new THREE.AxesHelper(120); ejes.position.z = 1; scene.add(ejes);
+
+const matRobot = new THREE.MeshStandardMaterial({ color:0xf1f0ec, roughness:0.45, metalness:0.05 });
+const matJunta = new THREE.MeshStandardMaterial({ color:0x4a4d55, roughness:0.5 });
+const robot = new THREE.Group(); scene.add(robot);
+const base = new THREE.Mesh(new THREE.CylinderGeometry(62, 70, 200, 40), matRobot); base.rotation.x = Math.PI/2; base.position.z = 100; robot.add(base);
+const eslabon = (r) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 28), matRobot); robot.add(m); return m; };
+const junta = (r) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), matJunta); robot.add(m); return m; };
+const lk = [eslabon(46), eslabon(38), eslabon(30), eslabon(24), eslabon(20)];
+const jt = [junta(48), junta(40), junta(31), junta(25)];
+const Y = new THREE.Vector3(0, 1, 0);
+function entre(m, a, b) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
+  m.position.copy(A).add(B).multiplyScalar(0.5); m.scale.set(1, Math.max(L, 0.01), 1);
+  m.quaternion.setFromUnitVectors(Y, d.normalize());
+}
+const herramienta = new THREE.Group(); scene.add(herramienta);
+
+const traza = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color:0x1f5fa8, transparent:true, opacity:0.55 }));
+scene.add(traza);
+
+const loader = new GLTFLoader();
+const COL = { Infeed_Fixture:0x8f9bb0, Alignment_Fixture:0x9fae8f, Part_Tray:0xb7a58a, Block:0xd8833a, Token:0x3c7fc4, EOAT_Assembly_Suction:0x5a5d66 };
+const cache = {};
+async function modelo(n) {
+  if (!cache[n]) cache[n] = loader.loadAsync(`simulacion/modelos/${n}.glb`).then(g => {
+    const o = g.scene; o.scale.setScalar(1000);
+    o.traverse(c => { if (c.isMesh) { c.geometry.deleteAttribute('normal'); c.geometry = mergeVertices(c.geometry, 1e-6); c.geometry.computeVertexNormals(); c.material = new THREE.MeshStandardMaterial({ color:COL[n], roughness:0.6, metalness:0.05, flatShading:true, side:THREE.DoubleSide }); } });
+    if (n === 'Block') { const piv = new THREE.Group(); o.position.set(-12, -10, 0); piv.add(o); return piv; }
+    return o;
+  });
+  return (await cache[n]).clone(true);
+}
+
+let escena = null, tl = null, t = 0, jugando = false, grupo = null;
+const $ = id => document.getElementById(id);
+
+async function cargar(clave) {
+  jugando = false; $('play').textContent = '▶ Reproducir';
+  const esc = ESCENAS[clave]; escena = esc;
+  $('titulo').textContent = esc.titulo; $('desc').textContent = esc.desc;
+  if (grupo) scene.remove(grupo);
+  grupo = new THREE.Group(); scene.add(grupo);
+  for (const ob of esc.objetos) {
+    const m = await modelo(ob.m); m.position.set(...ob.o); m.rotation.z = THREE.MathUtils.degToRad(ob.rz); grupo.add(m);
+  }
+  esc._piezas = [];
+  for (const p of esc.piezas()) {
+    const m = await modelo(p.m); grupo.add(m); esc._piezas.push({ ...p, obj:m });
+  }
+  if (!herramienta.children.length) herramienta.add(await modelo('EOAT_Assembly_Suction'));
+  tl = compilar(esc);
+  const pts = []; for (const e of tl.ev) if (e.k === 'mv') pts.push(new THREE.Vector3(...e.b));
+  traza.geometry.dispose(); traza.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+  $('load').style.display = 'none';
+  t = 0; dibujar();
+}
+
+// Estado en el instante t: se recalcula desde el principio (determinista)
+function estado(tt) {
+  const piezas = escena._piezas.map(p => ({ pos:[...p.p], rz:p.rz }));
+  let tip = tl.ev.find(e => e.k === 'mv').b, u = 0, vac = false, agarrada = -1, gRz0 = 0, u0 = 0, ev = tl.ev[0], colocadas = 0;
+  for (const e of tl.ev) {
+    if (e.t0 > tt) break;
+    ev = e;
+    if (e.k === 'mv') {
+      const f = Math.min(1, (tt - e.t0) / (e.t1 - e.t0 || 1)), s = f*f*(3 - 2*f);
+      tip = e.a.map((v, i) => v + (e.b[i] - v) * s);
+      u = u + (e.u - u) * s;
+      if (f < 1) break;
+      u = e.u;
+    } else if (e.k === 'on') {
+      vac = true;
+      let best = -1, bd = 4;
+      piezas.forEach((p, i) => { const d = Math.hypot(p.pos[0]-tip[0], p.pos[1]-tip[1]) + Math.abs(p.pos[2]+6-tip[2]); if (d < bd) { bd = d; best = i; } });
+      agarrada = best; if (best >= 0) { gRz0 = piezas[best].rz; u0 = u; }
+    } else if (e.k === 'off') {
+      vac = false;
+      if (agarrada >= 0) { piezas[agarrada].pos = [tip[0], tip[1], tip[2]-6]; piezas[agarrada].rz = gRz0 + (u - u0); if (/Place_Tray|DejarEnTorre/.test(e.fn)) colocadas++; }
+      agarrada = -1;
+    }
+    if (agarrada >= 0) { piezas[agarrada].pos = [tip[0], tip[1], tip[2]-6]; piezas[agarrada].rz = gRz0 + (u - u0); }
+  }
+  return { piezas, tip, u, vac, ev, colocadas };
+}
+
+function dibujar() {
+  if (!tl) return;
+  const s = estado(t);
+  s.piezas.forEach((p, i) => { const o = escena._piezas[i].obj; o.position.set(...p.pos); o.rotation.z = THREE.MathUtils.degToRad(p.rz); });
+  const k = ik(s.tip);
+  entre(lk[0], [0,0,200], [0,0,D1]); entre(lk[1], [0,0,D1], k.j2); entre(lk[2], k.j2, k.j3); entre(lk[3], k.j3, k.w); entre(lk[4], k.w, k.fl);
+  jt[0].position.set(0,0,D1); jt[1].position.set(...k.j2); jt[2].position.set(...k.j3); jt[3].position.set(...k.w);
+  herramienta.position.set(...k.fl); herramienta.rotation.z = k.th1 + THREE.MathUtils.degToRad(s.u);
+  $('fn').textContent = s.ev.fn; $('linea').innerHTML = `<code>${s.ev.txt}</code>`;
+  $('tcp').textContent = s.tip.map(v => v.toFixed(1)).join(', ');
+  $('vac').textContent = s.vac ? 'On' : 'Off'; $('cnt').textContent = s.colocadas;
+  $('t').value = Math.round(1000 * t / tl.T);
+}
+
+function tamano() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+new ResizeObserver(tamano).observe(view); tamano();
+cam.position.set(60, 980, 520); ctl.target.set(40, 330, 60); ctl.update();
+
+let prev = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
+  if (jugando && tl) { t += dt * parseFloat($('vel').value); if (t >= tl.T) { t = tl.T; jugando = false; $('play').textContent = '↺ Repetir'; } dibujar(); }
+  ctl.update(); renderer.render(scene, cam);
+});
+
+$('play').onclick = () => {
+  if (!tl) return;
+  if (t >= tl.T) t = 0;
+  jugando = !jugando; $('play').textContent = jugando ? '❚❚ Pausa' : '▶ Reproducir';
+};
+$('t').oninput = e => { if (tl) { t = tl.T * e.target.value / 1000; dibujar(); } };
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  cargar(b.dataset.escena);
+});
+cargar('pnp').catch(err => { $('load').textContent = 'No se pudieron cargar los modelos: ' + err.message; });
+</script>
+</body>
+</html>

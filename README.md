@@ -10,7 +10,7 @@ another pulls pieces out of it.
 ![The three tasks: filled tray, stacked tower and Jenga tower](results/overview.png)
 
 **[Project website](https://mauricioarielortizcampos-dev.github.io/robot-epson-c3/)** (in Spanish,
-with an interactive Jenga tower) | **[README en español](README.es.md)**
+with an interactive Jenga tower) | **[3D simulator scene](https://mauricioarielortizcampos-dev.github.io/robot-epson-c3/simulacion.html)** (pick and place and stacking, animated) | **[README en español](README.es.md)**
 
 > **AI disclosure.** The stacking and Jenga programs, the analysis scripts, the website and this
 > README were developed with an AI assistant (Claude, by Anthropic). The pick and place program
@@ -191,6 +191,8 @@ python plots.py     # results/*.png
   reduced to pulling the centre pieces of floors 5, 6 and 7.
 - **2026-12-07**: repository and website published. Geometry checks added, which found the Jenga
   travel height problem (C7).
+- **2026-12-14**: simulator version of pick and place added, plus the simulator scene: STEP models,
+  positions ([`simulacion/`](simulacion/)) and an animated 3D view ([`simulacion.html`](simulacion.html)).
 
 ## Next steps
 

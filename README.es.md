@@ -8,6 +8,8 @@ Programas SPEL+ para un brazo Epson C3 de 6 ejes con herramienta de vacío, hech
 | **Stacking** | Arma una torre alternando 6 bloques y 6 fichas | [`stacking/`](stacking/) |
 | **Jenga** | Arma una torre de Jenga girando cada nivel 90°, y saca piezas centrales de una torre ya armada | [`jenga/`](jenga/) |
 
+La escena del simulador (modelos STEP y posiciones) está en [`simulacion/`](simulacion/), y se ve animada en [`simulacion.html`](simulacion.html).
+
 `index.html` es la página web del proyecto. Se publica con GitHub Pages desde la raíz del repositorio.
 
 ## Estado de cada programa
