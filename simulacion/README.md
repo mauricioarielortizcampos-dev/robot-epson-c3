@@ -58,12 +58,12 @@ se dedujo de la pila de tokens, que cae justo en su alojamiento; la pila de bloc
 
 1. Abre el proyecto (`PickAndPlaceSimu` o `TorreBloques`) y abre el simulador.
 2. Coloca el robot C3-A600S en (80, −70, 0).
-3. Agrega cada `.step` como objeto CAD con la posición y el giro de la tabla.
+3. Agrega cada `.step` como objeto CAD con la posición y el giro de la tabla. El simulador toma el eje Y del STEP como vertical, así que a cada objeto ponle además **giro en X = −90°** para que quede apoyado.
 4. En *Hand*, carga `EOAT_Assembly_Suction.step` en la brida y define `Tool 1` = (0, 0, 95.17).
 5. Para stacking, agrega las piezas (`Token.step`, `Block.step`) en las pilas.
 
 El simulador guarda una sola escena por controlador virtual (`C:\EpsonRC50\simulator\<controlador>\SimObjects.dat`).
-Hoy esa escena es la de la torre de Jenga, así que armar esta la reemplaza; haz una copia de `SimObjects.dat` antes.
+Desde el 2026-12-14 esa escena es la celda de pick and place (fixtures, 3 tokens y 3 blocks). La escena anterior de la torre de Jenga quedó guardada en `SimObjects_jenga_backup.dat`, en la misma carpeta.
 
 ## Lo que no es exacto en la vista 3D
 
