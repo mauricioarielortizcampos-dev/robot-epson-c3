@@ -13,6 +13,7 @@ modelos reales y anima el recorrido de cada programa paso a paso, con la línea 
 |---|---|
 | `modelos/*.step` | Modelos originales que se cargan en el simulador de RC+ (como objetos CAD) |
 | `modelos/*.glb` | Los mismos modelos convertidos para verlos en el navegador |
+| `pick_and_place_rcplus.mp4` | Video del pick and place en el simulador de RC+ (modelo real del C3-A600S, tiempos del controlador virtual, ciclo de 64.9 s), hecho con *Create Movie* |
 
 | Modelo | Uso en la escena |
 |---|---|
@@ -67,6 +68,8 @@ Desde el 2026-12-14 esa escena es la celda de pick and place (fixtures, 3 tokens
 
 ## Lo que no es exacto en la vista 3D
 
+- La duración total de cada animación es la medida en RC+ (pick and place 64.9 s, stacking 106 s); el reparto entre movimientos es aproximado.
+
 - El brazo es un modelo simplificado del C3 con medidas aproximadas; la postura se calcula solo para dibujarlo.
-- Los movimientos se interpolan en línea recta y los tiempos no son los del controlador.
+- Los movimientos se interpolan en línea recta.
 - Cuando el programa empuja la pieza en la estación de alineación, la vista no la mueve.

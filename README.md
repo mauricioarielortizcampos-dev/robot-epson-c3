@@ -193,6 +193,7 @@ python plots.py     # results/*.png
   travel height problem (C7).
 - **2026-12-14**: simulator version of pick and place added, plus the simulator scene: STEP models,
   positions ([`simulacion/`](simulacion/)) and an animated 3D view ([`simulacion.html`](simulacion.html)).
+  Scene rebuilt in the RC+ simulator; pick and place cycle measured there at 64.9 s and recorded as video.
 
 ## Next steps
 

@@ -25,6 +25,9 @@
   .ctrl input[type=range] { flex:1; min-width:160px; }
   aside { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; font-size:14px; }
   aside h2 { font-size:15px; margin:0 0 6px; }
+  .real { padding:0 20px 24px; }
+  .real h2 { font-size:17px; margin:8px 0 4px; }
+  .real video { width:100%; max-width:960px; display:block; border:1px solid var(--line); border-radius:10px; background:#000; }
   aside code, .linea code { font:13px ui-monospace,Consolas,monospace; }
   .linea { margin-top:8px; padding:8px 10px; border-radius:6px; background:var(--bg); min-height:2.6em; }
   dl { display:grid; grid-template-columns:auto 1fr; gap:2px 10px; margin:8px 0; }
@@ -63,14 +66,22 @@
       <dt>TCP (robot)</dt><dd id="tcp">—</dd>
       <dt>Vacío (salida 8)</dt><dd id="vac">Off</dd>
       <dt>Piezas colocadas</dt><dd id="cnt">0</dd>
+      <dt>Tiempo</dt><dd id="tie">—</dd>
     </dl>
     <p class="mut">Arrastra para girar, rueda para acercar, clic derecho para mover.
     Coordenadas en mm, en el sistema del robot (escena = robot + (80, −70, 0)).</p>
     <p class="mut">El brazo es un modelo simplificado del C3 (alturas y largos aproximados);
     los fixtures, la bandeja, las piezas y la ventosa son los modelos STEP reales de la escena.
-    Los tiempos de la animación no son los del controlador.</p>
+    La duración total es la del ciclo medido en el simulador de RC+ (<span id="fuente"></span>);
+    el reparto entre movimientos es aproximado.</p>
   </aside>
 </main>
+<section class="real" id="real">
+  <h2>El mismo programa en el simulador de EPSON RC+</h2>
+  <p class="mut">Grabado con <em>Create Movie</em> del simulador de RC+ 5.0: modelo real del C3-A600S, escena armada con los mismos
+  modelos STEP y tiempos del controlador virtual. <code>pick-and-place/simulador/Program.prg</code>, ciclo completo en 64.9 s.</p>
+  <video controls muted playsinline preload="metadata" poster="simulacion/pick_and_place_rcplus.jpg" src="simulacion/pick_and_place_rcplus.mp4"></video>
+</section>
 
 <script type="importmap">
 { "imports": {
@@ -175,6 +186,7 @@ function programaStack(R) {
 const ESCENAS = {
   pnp: {
     titulo: 'Pick and place (simulador)',
+    ciclo: 64.9, fuente: 'ciclo de 64.9 s con Power High, medido el 2026-12-14',
     desc: 'pick-and-place/simulador/Program.prg: 3 tokens y luego 3 blocks, del alimentador a la estación de alineación y de ahí a la bandeja.',
     objetos: [
       { m:'Infeed_Fixture',    o:[251.667, 386.111, 10], rz:180 },
@@ -191,6 +203,7 @@ const ESCENAS = {
   },
   stack: {
     titulo: 'Stacking (simulador)',
+    ciclo: 106, fuente: 'ciclo de 106 s con Power Low, medido el 2026-11-23',
     desc: 'stacking/simulador: arma una torre alternando bloque y ficha (6 + 6 piezas de 6 mm) hasta vaciar las dos pilas.',
     objetos: [ { m:'Infeed_Fixture', o:[251.667, 386.111, 10], rz:180 } ],
     piezas: () => {
@@ -223,7 +236,10 @@ function compilar(esc) {
     wait: s => { ev.push({ k:'w', t0:t, t1:t+s, fn, txt:`Wait ${s}` }); t += s; },
   };
   esc.programa(R);
-  return { ev, T:t };
+  // Escala los tiempos para que el ciclo dure lo mismo que en el controlador virtual
+  const k = esc.ciclo ? esc.ciclo / t : 1;
+  for (const e of ev) { e.t0 *= k; e.t1 *= k; }
+  return { ev, T:t * k };
 }
 
 // ---------- Robot simplificado (C3, medidas aproximadas) ----------
@@ -299,7 +315,8 @@ const $ = id => document.getElementById(id);
 async function cargar(clave) {
   jugando = false; $('play').textContent = '▶ Reproducir';
   const esc = ESCENAS[clave]; escena = esc;
-  $('titulo').textContent = esc.titulo; $('desc').textContent = esc.desc;
+  $('real').hidden = clave !== 'pnp';
+  $('titulo').textContent = esc.titulo; $('desc').textContent = esc.desc; $('fuente').textContent = esc.fuente;
   if (grupo) scene.remove(grupo);
   grupo = new THREE.Group(); scene.add(grupo);
   for (const ob of esc.objetos) {
@@ -357,6 +374,7 @@ function dibujar() {
   $('tcp').textContent = s.tip.map(v => v.toFixed(1)).join(', ');
   $('vac').textContent = s.vac ? 'On' : 'Off'; $('cnt').textContent = s.colocadas;
   $('t').value = Math.round(1000 * t / tl.T);
+  $('tie').textContent = `${t.toFixed(1)} s de ${tl.T.toFixed(1)} s`;
 }
 
 function tamano() {
