@@ -1,38 +1,38 @@
-# Stacking: torre de bloques y fichas
+# Stacking: tower of blocks and tokens
 
-Arma una torre alternando bloque y ficha hasta vaciar las dos pilas: 6 + 6 piezas de 6 mm, 72 mm en total.
+Builds a tower alternating block and token until both stacks are empty: 6 + 6 pieces of 6 mm, 72 mm in total.
 
-## Archivos
+## Files
 
-| Archivo | Qué hace |
+| File | What it does |
 |---|---|
-| `Config.inc` | Números de punto, salida de la herramienta, cantidad y alto de las piezas, velocidades |
-| `Main.prg` | `main` (ciclo completo) y `ProbarPuntos` (visita cada punto despacio) |
-| `Stacking.prg` | Tomar, dejar y secuencia alternada |
-| `puntos.csv` | Puntos del proyecto |
-| `simulador/` | Versión con coordenadas fijas para el simulador (C3-A600S). Usa también el punto `Retract_Safe` |
+| `Config.inc` | Point numbers, tool output, number and height of the pieces, speeds |
+| `Main.prg` | `main` (full cycle) and `ProbarPuntos` (visits each point slowly) |
+| `Stacking.prg` | Pick, place and alternating sequence |
+| `puntos.csv` | Project points |
+| `simulador/` | Version with fixed coordinates for the simulator (C3-A600S). It also uses the `Retract_Safe` point |
 
-## Puntos que hay que enseñar
+## Points to teach
 
-| Punto | Etiqueta | Cómo enseñarlo |
+| Point | Label | How to teach it |
 |---|---|---|
-| P0 | `Retract_Safe` | Reposo, alto y lejos de todo |
-| P10 | `Bloque_Arriba` | Bloque de arriba con la pila **llena** |
-| P11 | `Ficha_Arriba` | Ficha de arriba con la pila **llena** |
-| P12 | `Torre_Base` | Un bloque apoyado donde va la torre |
+| P0 | `Retract_Safe` | Rest position, high and clear of everything |
+| P10 | `Bloque_Arriba` | Top block with the stack **full** |
+| P11 | `Ficha_Arriba` | Top token with the stack **full** |
+| P12 | `Torre_Base` | A block resting where the tower goes |
 
-Los valores de P10–P12 en `puntos.csv` son del simulador: hay que enseñarlos de nuevo en el robot real.
+The P10–P12 values in `puntos.csv` come from the simulator: they must be taught again on the real robot.
 
-## Cálculo de alturas
+## Height calculation
 
-- Bloque *n*: `P10 − (n − 1) × ALTO_BLOQUE`
-- Ficha *n*: `P11 − (n − 1) × ALTO_FICHA`
-- Torre: `P12 + altura acumulada + alto de la pieza − ALTO_BLOQUE`
+- Block *n*: `P10 − (n − 1) × ALTO_BLOQUE`
+- Token *n*: `P11 − (n − 1) × ALTO_FICHA`
+- Tower: `P12 + accumulated height + piece height − ALTO_BLOQUE`
 
-## Orden de prueba
+## Test order
 
-1. Ejecuta `ProbarPuntos`. Va al 10 % de velocidad, baja a 5 mm de cada punto y espera 3 s.
-2. Ejecuta `main` con `POTENCIA_ALTA 0`.
-3. Cuando funcione, sube `VEL_PTP` y `ACC_PTP`.
+1. Run `ProbarPuntos`. It moves at 10 % speed, goes down to 5 mm from each point and waits 3 s.
+2. Run `main` with `POTENCIA_ALTA 0`.
+3. Once it works, raise `VEL_PTP` and `ACC_PTP`.
 
-Si falta enseñar un punto, el programa dice cuál y no se mueve. Si ocurre un error, no suelta la pieza.
+If a point has not been taught, the program says which one and does not move. If an error occurs, it does not release the piece.

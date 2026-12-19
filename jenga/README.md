@@ -1,40 +1,40 @@
 # Jenga
 
-Pieza estándar: 75 × 25 × 15 mm, 3 por nivel. Cada nivel va girado 90° respecto al anterior.
+Standard piece: 75 × 25 × 15 mm, 3 per level. Each level is rotated 90° from the one below.
 
-| Carpeta | Qué hace |
+| Folder | What it does |
 |---|---|
-| [`armar-torre/`](armar-torre/) | Arma la torre desde cero, con la pieza tomada desde arriba |
-| [`sacar-piezas/`](sacar-piezas/) | Saca la pieza central de los pisos 5, 6 y 7 con el nozzle horizontal |
-| [`experimental-jugar/`](experimental-jugar/) | Sacar 6 piezas y ponerlas arriba. Sin terminar |
+| [`armar-torre/`](armar-torre/) | Builds the tower from scratch, picking each piece from above |
+| [`sacar-piezas/`](sacar-piezas/) | Removes the center piece of floors 5, 6 and 7 with the horizontal nozzle |
+| [`experimental-jugar/`](experimental-jugar/) | Remove 6 pieces and place them on top. Unfinished |
 
-`puntos.csv` es el archivo de puntos actual del proyecto, compartido por las tres versiones.
+`puntos.csv` is the current points file of the project, shared by the three versions.
 
-## Armar la torre
+## Building the tower
 
-La altura se elige con `NumNiveles` (18 niveles = 54 piezas = 270 mm). Posición del centro de la pieza `i` (0, 1, 2) respecto a `Jenga_Base`, con `paso = 25 + 0.5 mm`:
+The height is set with `NumNiveles` (18 levels = 54 pieces = 270 mm). Center position of piece `i` (0, 1, 2) relative to `Jenga_Base`, with `paso = 25 + 0.5 mm`:
 
-| Nivel (desde 0) | X | Y | Giro U |
+| Level (from 0) | X | Y | U rotation |
 |---|---|---|---|
-| Par | 37.5 | −(12.5 + i × paso) | 0° |
-| Impar | 12.5 + i × paso | −37.5 | 90° |
+| Even | 37.5 | −(12.5 + i × paso) | 0° |
+| Odd | 12.5 + i × paso | −37.5 | 90° |
 
-La altura de la cara superior es `(nivel + 1) × 15 mm`.
+The height of the top face is `(level + 1) × 15 mm`.
 
-- `ModoPick = 1`: el operador pone la pieza en el nozzle y pulsa *Continue*.
-- `ModoPick = 2`: el robot toma 3 piezas puestas juntas y pide rellenar.
-- `NivelInicial` y `PosInicial`: permiten continuar una torre a medias.
+- `ModoPick = 1`: the operator puts the piece on the nozzle and presses *Continue*.
+- `ModoPick = 2`: the robot picks 3 pieces placed together and asks for a refill.
+- `NivelInicial` and `PosInicial`: let you continue a half-built tower.
 
-**Antes de usarlo:**
-- El archivo dice `Tool 8`, pero los puntos actuales del proyecto son para `Tool 1`. Cambia esa línea si usas `Tool 1`.
-- `LocalTorre = 4` solo se muestra en pantalla. El Local que cuenta es el del punto `Jenga_Base`, que ahora es el 1.
-- `ZViaje` toma la altura de `Retract_Safe`. Tiene que quedar por encima de la torre terminada.
+**Before using it:**
+- The file says `Tool 8`, but the current project points are for `Tool 1`. Change that line if you use `Tool 1`.
+- `LocalTorre = 4` is only shown on screen. The Local that counts is the one of the `Jenga_Base` point, which is currently 1.
+- `ZViaje` takes the height of `Retract_Safe`. It has to be above the finished tower.
 
-## Sacar piezas
+## Removing pieces
 
-Al iniciar pregunta la altura de la torre (8 a 18 pisos) y la dirección del último piso (X o Y). Luego, por cada pieza, succiona la punta, tira en línea recta y la suelta lejos de la torre.
+At start it asks for the tower height (8 to 18 floors) and the direction of the last floor (X or Y). Then, for each piece, it applies suction to the end, pulls in a straight line and releases it away from the tower.
 
-- Pisos en X: se sacan por el **frente**, con `Ori_Frente`.
-- Pisos en Y: se sacan por la **derecha**, con `Ori_Derecha`. Ese punto todavía no está enseñado, así que `DerechaLista = False` y esas piezas se saltan.
+- Floors in X: removed from the **front**, with `Ori_Frente`.
+- Floors in Y: removed from the **right**, with `Ori_Derecha`. That point has not been taught yet, so `DerechaLista = False` and those pieces are skipped.
 
-La torre usa el `Local 2`, con origen en la esquina de la placa base. El hueco de la torre está en X 9.842, Y −22.
+The tower uses `Local 2`, with its origin at the corner of the base plate. The tower opening is at X 9.842, Y −22.

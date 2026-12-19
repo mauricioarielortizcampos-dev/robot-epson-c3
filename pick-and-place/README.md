@@ -1,34 +1,34 @@
 # Pick and place
 
-Mueve 3 tokens y después 3 blocks desde el alimentador hasta la bandeja, pasando por la estación de alineación.
+Moves 3 tokens and then 3 blocks from the infeed to the tray, passing through the alignment station.
 
-1. **Infeed:** toma la pieza de arriba de la pila. La altura baja 6 mm por cada pieza retirada.
-2. **Align:** suelta la pieza en el fixture, la acomoda y la vuelve a tomar centrada.
-3. **Tray:** la deja en su alojamiento. Los alojamientos están separados 30 mm en X.
+1. **Infeed:** picks the top piece of the stack. The height drops 6 mm for each piece removed.
+2. **Align:** drops the piece in the fixture, settles it and picks it up again centered.
+3. **Tray:** places it in its slot. The slots are 30 mm apart in X.
 
-## Archivos
+## Files
 
-- `Program.prg`: programa completo.
-- `puntos.csv`: puntos del proyecto. El programa usa los siete de abajo.
-- `simulador/Program.prg`: versión para el simulador de RC+ (proyecto `PickAndPlaceSimu`). Define dentro del programa los Locals 1–3, `Tool 1` (ventosa a 95.17 mm) y los puntos de las estaciones, medidos sobre los modelos STEP de la escena. Usa `Retract_Safe` de `simulador/puntos.csv`.
-- `simulador/puntos.csv`: puntos del proyecto del simulador.
+- `Program.prg`: complete program.
+- `puntos.csv`: project points. The program uses the seven listed below.
+- `simulador/Program.prg`: version for the RC+ simulator (project `PickAndPlaceSimu`). It defines Locals 1–3, `Tool 1` (suction cup at 95.17 mm) and the station points inside the program, measured on the STEP models of the scene. It uses `Retract_Safe` from `simulador/puntos.csv`.
+- `simulador/puntos.csv`: points of the simulator project.
 
-| Punto | Local | Uso |
+| Point | Local | Use |
 |---|---|---|
-| `Retract_Safe` | 1 | Posición segura |
-| `Infeed_Token`, `Infeed_Block` | 1 | Pieza de abajo de cada pila |
-| `Align_Token`, `Align_Block` | 2 | Estación de alineación |
-| `Tray_Token`, `Tray_Block` | 3 | Alojamiento 0 de la bandeja |
+| `Retract_Safe` | 1 | Safe position |
+| `Infeed_Token`, `Infeed_Block` | 1 | Bottom piece of each stack |
+| `Align_Token`, `Align_Block` | 2 | Alignment station |
+| `Tray_Token`, `Tray_Block` | 3 | Tray slot 0 |
 
-En los Locals 1, 2 y 3 el eje Z apunta hacia **arriba**.
+In Locals 1, 2 and 3 the Z axis points **up**.
 
-## Parámetros
+## Parameters
 
-| Variable | Valor | Significado |
+| Variable | Value | Meaning |
 |---|---|---|
-| `Tokens`, `Blocks` | 2 | Índice de la última pieza: 2, 1, 0 = 3 piezas |
-| `TokenHeight`, `BlockHeight` | 6.0 | Alto de cada pieza en mm |
+| `Tokens`, `Blocks` | 2 | Index of the last piece: 2, 1, 0 = 3 pieces |
+| `TokenHeight`, `BlockHeight` | 6.0 | Height of each piece in mm |
 
-## Por revisar
+## To check
 
-En `Alignment_Block`, la línea `Move Align_Block +X(-5) -Z(5)` baja 5 mm respecto al punto enseñado, mientras que los demás retiros usan `+Z`. Conviene comprobar a baja velocidad que sea intencional.
+In `Alignment_Block`, the line `Move Align_Block +X(-5) -Z(5)` goes 5 mm below the taught point, while the other retreats use `+Z`. It is worth checking at low speed that this is intentional.
