@@ -1,2 +1,5 @@
 *.prg text eol=crlf
 *.inc text eol=crlf
+*.SLDPRT binary
+*.3MF binary
+*.stl binary
