@@ -24,7 +24,7 @@ with an interactive Jenga tower) | **[3D simulator scene](https://mauricioarielo
 |---|---|---|
 | 1 | Pick and place: infeed, alignment, tray | ✅ points taught on the robot, ⏳ one move to review (C2) |
 | 2 | Stacking: alternating tower of 12 pieces | ✅ full cycle in the simulator, ⏳ P10–P12 to teach on the robot |
-| 3 | Jenga: build the tower, turning each floor 90° | ✅ HMI version builds a real tower with the measured `Tool 3` (C8); ⏳ 18-floor travel height to check (C7) |
+| 3 | Jenga: build the tower, turning each floor 90° | ✅ HMI version builds a real tower with the measured `Tool 3` (C8) and travels above an 18-floor tower (C7) |
 | 4 | Jenga: pull pieces from the tower | ✅ floors in X and in Y pulled on the real robot with the HMI version (C10); tight pieces still knock the tower |
 | 5 | Jenga: pull pieces and place them on top | ⏳ unfinished, stopped by error 4066 |
 | 6 | Photos and video of the robot | ⏳ to do |
@@ -42,7 +42,7 @@ robot. 6 of 10 checks pass. C10 was then checked on the real robot (2026-12-20).
 | C4 | Stacking | Final tower height | 72 mm | 72 mm | **PASS** |
 | C5 | Stacking | Last block pick height vs simulator cell | 16 mm | 16 mm | **PASS** |
 | C6 | Jenga build | Smallest gap between pieces in a level | 0.5 mm | > 0 mm | **PASS** |
-| C7 | Jenga build | Carried piece clears the finished 18-level tower | -39.4 mm (fits up to 15 levels) | > 0 mm | **REVISE** |
+| C7 | Jenga build | Carried piece clears the finished 18-level tower | 44.5 mm in `sacar-piezas-hmi/` (old program: −39.4 mm) | > 0 mm | **PASS** |
 | C8 | Jenga build | One measured tool for building and pulling | `Tool 3` in `sacar-piezas-hmi/` | one tool | **PASS** |
 | C9 | Jenga pull | Straight pull vs piece length | 105 mm | > 75 mm | **PASS** |
 | C10 | Jenga pull | Planned pieces reachable (floors 5, 6, 7) | 3 of 3 on the real robot (`sacar-piezas-hmi/`) | 3 of 3 | **PASS** |
@@ -58,6 +58,15 @@ table is at Z = 0 of the robot and the piece hangs 15 mm below the nozzle. Two f
 |---|---|
 | Set `NumNiveles` to 15 or less | the carried piece passes above the finished tower, with 5.6 mm to spare at 15 floors |
 | Raise `ZViaje` above 285 mm | allows the full 18 floors, if the arm reaches that height |
+
+**C7 (HMI version).** `jenga/sacar-piezas-hmi/` computes the travel height from the tower:
+`ZViaje = floors × 15 + 30 + 20` mm, so 320 mm for 18 floors. The top of an 18-floor tower is at
+Z = 260.5 mm and the carried piece hangs 15 mm under the nozzle, which leaves 44.5 mm of clearance.
+On 2026-12-20 `TargetOK` on the real controller (no motion) confirmed that the robot reaches Z = 320 mm
+above `Retract_Safe` and above the farthest pieces of both towers, and the release point on floor 18 of
+tower B. Before moving, `ARMAR` also checks every pick and place point at the travel height, and it now
+refuses to build if the robot cannot reach the travel height needed for the tower ("Tower too tall to
+travel above it") instead of travelling lower.
 
 **C8.** `jenga/armar-torre/Main.prg` selects `Tool 8`, but the current points are for `Tool 1`.
 The HMI version ([`jenga/sacar-piezas-hmi/`](jenga/sacar-piezas-hmi/)) uses one tool for building and
@@ -207,7 +216,7 @@ python plots.py     # results/*.png
 ## Next steps
 
 1. Review the `-Z(5)` move in pick and place (C2).
-2. ~~Fix the tool in the Jenga building program (C8).~~ Done with `Tool 3`. Still to check: travel height for an 18-floor tower (C7).
+2. ~~Fix the tool and the travel height in the Jenga building program (C7, C8).~~ Done in the HMI version (`Tool 3`, travel height checked for 18 floors).
 3. ~~Teach `Ori_Derecha` and pull the remaining pieces (C10).~~ Done with the HMI version, without `Ori_Derecha`. Next: handle tight pieces.
 4. Teach P10–P12 and run the stacking cycle on the real robot.
 5. Add photos and video of the three tasks.

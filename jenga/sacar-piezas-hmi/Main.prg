@@ -728,6 +728,11 @@ Function Tarea_Armar
 	Calcular_ZViaje()
 	Tool 3
 	If Se_Puede_Armar() = False Then GoTo FinArmar
+	' Si el robot no llega a la altura de viaje necesaria, no arma (C7)
+	If ZViaje < gAltura(0) * AltoPieza + MargenSeguro + 20 Then
+		gMsg$ = "Tower too tall to travel above it"
+		GoTo FinArmar
+			EndIf
 	If Local_OK(0) = False Then GoTo FinArmar
 	If Local_OK(1) = False Then GoTo FinArmar
 	n = gAltura(0)
