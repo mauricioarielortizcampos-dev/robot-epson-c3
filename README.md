@@ -25,14 +25,14 @@ with an interactive Jenga tower) | **[3D simulator scene](https://mauricioarielo
 | 1 | Pick and place: infeed, alignment, tray | ✅ points taught on the robot, ⏳ one move to review (C2) |
 | 2 | Stacking: alternating tower of 12 pieces | ✅ full cycle in the simulator, ⏳ P10–P12 to teach on the robot |
 | 3 | Jenga: build the tower, turning each floor 90° | ✅ program written, ⏳ tool and travel height to fix (C7, C8) |
-| 4 | Jenga: pull the centre pieces of floors 5, 6 and 7 | ✅ front face taught, ⏳ right face to teach (C10) |
+| 4 | Jenga: pull pieces from the tower | ✅ floors in X and in Y pulled on the real robot with the HMI version (C10); tight pieces still knock the tower |
 | 5 | Jenga: pull pieces and place them on top | ⏳ unfinished, stopped by error 4066 |
 | 6 | Photos and video of the robot | ⏳ to do |
 
 ## Verification
 
 `calc/verify.py` reads the numbers from the SPEL+ programs and checks the geometry without the
-robot. 6 of 10 checks pass.
+robot. 6 of 10 checks pass. C10 was then checked on the real robot (2026-12-20).
 
 | Check | Task | What | Measured | Target | Status |
 |---|---|---|---|---|---|
@@ -45,7 +45,7 @@ robot. 6 of 10 checks pass.
 | C7 | Jenga build | Carried piece clears the finished 18-level tower | -39.4 mm (fits up to 15 levels) | > 0 mm | **REVISE** |
 | C8 | Jenga build | Same tool as the other programs | Tool 8 | Tool 1 | **REVISE** |
 | C9 | Jenga pull | Straight pull vs piece length | 105 mm | > 75 mm | **PASS** |
-| C10 | Jenga pull | Planned pieces reachable (floors 5, 6, 7) | 1 or 2 of 3, by tower orientation | 3 of 3 | **PENDING** |
+| C10 | Jenga pull | Planned pieces reachable (floors 5, 6, 7) | 3 of 3 on the real robot (`sacar-piezas-hmi/`) | 3 of 3 | **PASS** |
 
 **C2.** Every other retreat in `Alignment_Block` goes up (`+Z`), but this move goes 5 mm below the
 taught point. It may be a sign left over from an earlier version whose Z axis pointed down. Check it
@@ -61,8 +61,12 @@ table is at Z = 0 of the robot and the piece hangs 15 mm below the nozzle. Two f
 
 **C8.** `jenga/armar-torre/Main.prg` selects `Tool 8`, but the current points are for `Tool 1`.
 
-**C10.** Floors alternate direction, so some centre pieces only come out through the right face.
-The program skips them until `Ori_Derecha` is taught and `DerechaLista` is set to `True`.
+**C10.** Floors alternate direction, so the pieces of the floors in Y come out through a side face.
+The old program (`jenga/sacar-piezas/`) skips them until `Ori_Derecha` is taught. The HMI version
+([`jenga/sacar-piezas-hmi/`](jenga/sacar-piezas-hmi/)) no longer needs that point: it computes the
+nozzle orientation and tries up to 40 wrist postures. On the real robot (10-floor tower) it reached
+floors 5, 6 and 7 and pulled pieces 7-1, 7-3 (floor in Y) and 6-2 (floor in X). Loose pieces come out
+cleanly; tight pieces usually knock the tower over, because the robot has no force sensing.
 
 ## Robot cell
 
@@ -199,6 +203,6 @@ python plots.py     # results/*.png
 
 1. Review the `-Z(5)` move in pick and place (C2).
 2. Fix the tool and the travel height in the Jenga building program (C7, C8).
-3. Teach `Ori_Derecha` and pull the remaining pieces (C10).
+3. ~~Teach `Ori_Derecha` and pull the remaining pieces (C10).~~ Done with the HMI version, without `Ori_Derecha`. Next: handle tight pieces.
 4. Teach P10–P12 and run the stacking cycle on the real robot.
 5. Add photos and video of the three tasks.
