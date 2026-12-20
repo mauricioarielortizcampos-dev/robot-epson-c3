@@ -45,6 +45,8 @@
 <div class="tabs" role="group" aria-label="Programa">
   <button data-escena="pnp" aria-pressed="true">Pick and place</button>
   <button data-escena="stack" aria-pressed="false">Stacking</button>
+  <button data-escena="jquitar" aria-pressed="false">Jenga: sacar piezas</button>
+  <button data-escena="jarmar" aria-pressed="false">Jenga: armar torre</button>
 </div>
 <main>
   <div>
@@ -65,15 +67,12 @@
       <dt>Función</dt><dd id="fn">—</dd>
       <dt>TCP (robot)</dt><dd id="tcp">—</dd>
       <dt>Vacío (salida 8)</dt><dd id="vac">Off</dd>
-      <dt>Piezas colocadas</dt><dd id="cnt">0</dd>
+      <dt id="cntlbl">Piezas colocadas</dt><dd id="cnt">0</dd>
       <dt>Tiempo</dt><dd id="tie">—</dd>
     </dl>
     <p class="mut">Arrastra para girar, rueda para acercar, clic derecho para mover.
-    Coordenadas en mm, en el sistema del robot (escena = robot + (80, −70, 0)).</p>
-    <p class="mut">El brazo es un modelo simplificado del C3 (alturas y largos aproximados);
-    los fixtures, la bandeja, las piezas y la ventosa son los modelos STEP reales de la escena.
-    La duración total es la del ciclo medido en el simulador de RC+ (<span id="fuente"></span>);
-    el reparto entre movimientos es aproximado.</p>
+    Coordenadas en mm, en el sistema del robot<span id="coordnota"> (escena = robot + (80, −70, 0))</span>.</p>
+    <p class="mut" id="nota"></p>
   </aside>
 </main>
 <section class="real" id="real">
@@ -94,6 +93,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 
 // ---------- Escenas (valores tomados de los programas del simulador) ----------
 // Locals de pick-and-place/simulador/Program.prg. En los tres el eje Z del Local
@@ -103,8 +103,11 @@ const LOCALS = {
   1: { o:[-220.556, 335.0, 10], s:[-1, 1,-1] },   // Alignment Fixture, XY(...,0,180,0)
   2: { o:[ 251.667, 386.111,10], s:[ 1,-1,-1] },  // Infeed Fixture,   XY(...,0,0,180)
   3: { o:[ -58.333, 438.0, 10], s:[-1, 1,-1] },   // Part Tray,        XY(...,0,180,0)
+  // Jenga (celda real, config/README.md): Local 1 = torre A, Local 2 = base B, Z hacia arriba
+  J1: { o:[322.214, 290.529, 0], s:[1, 1, 1] },
+  J2: { o:[361.230, -88.671, 0], s:[1, 1, 1] },
 };
-const pt = (l, x, y, z, u=0) => ({ l, x, y, z, u });
+const pt = (l, x, y, z, u=0, dir=null) => ({ l, x, y, z, u, dir });
 const off = (p, dx=0, dy=0, dz=0) => ({ ...p, x:p.x+dx, y:p.y+dy, z:p.z+dz });
 const toRobot = p => { const L = LOCALS[p.l]; return [L.o[0]+L.s[0]*p.x, L.o[1]+L.s[1]*p.y, L.o[2]+L.s[2]*p.z]; };
 
@@ -183,6 +186,89 @@ function programaStack(R) {
   R.fn('main'); R.go(RS, 'Go Retract_Safe');
 }
 
+
+// ---------- Jenga (jenga/sacar-piezas-hmi/Main.prg, valores de Configurar) ----------
+// Geometría ideal: piso 1 apoyado en la mesa (ZBase = 0). En el robot real ZBase y unos
+// mm de ajuste por torre compensan la calibración; aquí no hacen falta.
+const JG = { L:75, A:25, H:15, HOLG:0.5, OX:22, OY:-9.842, APROX:30, SEPENT:80, PRES:4, ALEJAR:50,
+             PISOS_Q:10, DIRULT_Q:0, PISOS_A:5, DIRULT_A:0, ZVIAJE:231 };
+const RS_J = pt(0, 344.877, 30.306, 231.299, 0);          // Retract_Safe con Tool 3
+const DOWN = [0, 0, -1];
+const dirPiso = (n, dUlt, p) => ((((dUlt + (n - 1)) % 2) + (p - 1)) % 2);   // Cargar_Torre + Dir_Piso
+function centroPieza(d, i) {                                // Calcular_Pos (centro, en el Local)
+  const paso = JG.A + JG.HOLG;
+  return d === 0 ? { x: JG.OX + JG.L/2, y: JG.OY - (JG.A/2 + i*paso), u:0 }
+                 : { x: JG.OX + JG.A/2 + i*paso, y: JG.OY - JG.L/2, u:90 };
+}
+function lateral(l, d, i, zc, sep) {                         // Punto_Lateral: nozzle horizontal
+  const c = centroPieza(d, i);
+  return d === 0 ? pt(l, JG.OX - sep, c.y, zc, 0, [1, 0, 0])
+                 : pt(l, c.x, JG.OY - JG.L - sep, zc, 0, [0, 1, 0]);
+}
+function torreJ(l, n, dUlt, hasta = n) {            // pisos 1..hasta, con las direcciones de una torre de n pisos
+  const a = [];
+  for (let p = 1; p <= hasta; p++) for (let i = 0; i < 3; i++) {
+    const d = dirPiso(n, dUlt, p), c = centroPieza(d, i), q = toRobot(pt(l, c.x, c.y, (p - 0.5) * JG.H));
+    a.push({ m:'JengaPieza', p:q, rz:c.u });
+  }
+  return a;
+}
+function programaQuitar(R) {
+  const n = JG.PISOS_Q, sacar = [[7, 3], [7, 1], [6, 2], [5, 1]];
+  R.fn('main'); R.go(RS_J, 'Go Retract_Safe');
+  for (const [piso, q] of sacar) {
+    const d = dirPiso(n, JG.DIRULT_Q, piso), i = q - 1, zc = (piso - 1) * JG.H + JG.H / 2;
+    const ze = Math.min(JG.ZVIAJE, zc + 90);                                   // ZEntrada
+    const sepSoltar = JG.L + JG.APROX + JG.ALEJAR;
+    const pe = lateral('J1', d, i, zc, JG.APROX + JG.SEPENT);
+    R.fn(`Tarea_Quitar: piso ${piso}, pieza ${q} (${d ? 'Y' : 'X'})`);
+    R.move({ ...pe, z: ze, dir: DOWN }, 'Move P104   \u2019 nozzle vertical sobre la entrada', 500);
+    R.go({ ...pe, z: ze }, 'Go P102 :Z(ZEntrada)   \u2019 gira a horizontal sin mover la punta');
+    R.move(lateral('J1', d, i, zc, JG.APROX), 'Move P102   \u2019 frente a la punta de la pieza', 100);
+    R.on();
+    R.move(lateral('J1', d, i, zc, -JG.PRES), 'Move P102   \u2019 entra 4 mm (PresionLateral) succionando', 50);
+    R.wait(0.8);
+    R.move(lateral('J1', d, i, zc, JG.L + JG.APROX), 'Move P102   \u2019 tira en línea recta hasta sacarla', 60);
+    R.move(lateral('J1', d, i, zc, sepSoltar), 'Move P102   \u2019 se aleja de la torre', 60);
+    R.off(); R.wait(0.5);
+    const ps = lateral('J1', d, i, zc, sepSoltar);
+    R.move({ ...ps, z: ze }, 'Move P102 :Z(ZSalida)', 100);
+    R.go({ ...ps, z: ze, dir: DOWN }, 'Go P104   \u2019 vuelve a vertical');
+    R.move(RS_J, 'Move Retract_Safe', 500);
+  }
+}
+function programaArmar(R) {
+  const n = JG.PISOS_A, zv = Math.max(n * JG.H + 50, JG.ZVIAJE);
+  const arriba = (l, piso, i) => {
+    const d = dirPiso(n, JG.DIRULT_A, piso), c = centroPieza(d, i);
+    return pt(l, c.x, c.y, piso * JG.H, c.u, DOWN);                         // Punto_Arriba
+  };
+  R.fn('Tarea_Armar'); R.go(RS_J, 'Go Retract_Safe');
+  R.move({ ...RS_J, z: zv }, 'Move Retract_Safe :Z(ZViaje)', 500);
+  for (let piso = 2; piso <= n; piso++) {
+    const pisoA = n + 2 - piso;
+    for (let i = 0; i < 3; i++) {
+      const A = arriba('J1', pisoA, i), B = arriba('J2', piso, i);
+      R.fn(`Tomar_Arriba: torre A, piso ${pisoA}, pieza ${i + 1}`);
+      R.go(off(A, 0, 0, zv - A.z), 'Go P101 :Z(ZViaje)');
+      R.move(off(A, 0, 0, 30), 'Move P101 :Z(zTop + MargenSeguro)', 500);
+      R.move(off(A, 0, 0, 2.7), 'Move P101 +Z(2.7)', 100);
+      R.on(); R.wait(0.8);
+      R.move(off(A, 0, 0, 30), 'Move P101 :Z(zTop + MargenSeguro)', 100);
+      R.move(off(A, 0, 0, zv - A.z), 'Move P101 :Z(ZViaje)', 500);
+      R.fn(`Colocar_Arriba: base B, piso ${piso}, pieza ${i + 1}`);
+      R.go(off(B, 0, 0, zv - B.z), 'Go P101 :Z(ZViaje)');
+      R.move(off(B, 0, 0, 30), 'Move P101 :Z(zTop + MargenSeguro)', 500);
+      R.move(off(B, 0, 0, 2), 'Move P101 +Z(2)   \u2019 suelta 2 mm sobre su lugar', 100);
+      R.off(); R.wait(0.5);
+      R.move(off(B, 0, 0, 30), 'Move P101 :Z(zTop + MargenSeguro)', 100);
+      R.move(off(B, 0, 0, zv - B.z), 'Move P101 :Z(ZViaje)', 500);
+    }
+  }
+  R.fn('Tarea_Armar'); R.go({ ...RS_J, z: zv }, 'Go Retract_Safe :Z(ZViaje)'); R.go(RS_J, 'Go Retract_Safe');
+}
+const NOTA_J = 'Disposición real de la celda (Local 1 = torre A, Local 2 = base B, ver config/). El brazo es un modelo simplificado del C3; la base es tu modelo de SolidWorks (jenga/base/) y las piezas miden 75 × 25 × 15 mm. Los tiempos salen de las velocidades del programa (VelRapida 500, VelVertical 100, VelSacar 60, VelLenta 50 mm/s), no de una medición: en el robot, con Power Low, va más lento.';
+
 const ESCENAS = {
   pnp: {
     titulo: 'Pick and place (simulador)',
@@ -214,23 +300,39 @@ const ESCENAS = {
     },
     programa: programaStack,
   },
+  jquitar: {
+    titulo: 'Jenga: sacar piezas (QUITAR)', jenga: true, contador: 'Piezas sacadas',
+    desc: 'jenga/sacar-piezas-hmi: torre de 10 pisos (último piso en X). Saca las piezas 7-3 y 7-1 (piso en Y, por la cara −Y), 6-2 (piso en X, por el frente) y 5-1, como en las pruebas del 2026-12-20: entra por delante, gira el nozzle a horizontal, succiona, tira en línea recta y suelta la pieza lejos de la torre.',
+    objetos: [ { base:'J1' }, { base:'J2' } ],
+    piezas: () => [...torreJ('J1', JG.PISOS_Q, JG.DIRULT_Q), ...torreJ('J2', JG.PISOS_Q, JG.DIRULT_Q, 1)],
+    programa: programaQuitar, cam: { pos:[640, -330, 560], tgt:[360, 190, 70] },
+  },
+  jarmar: {
+    titulo: 'Jenga: armar torre (ARMAR)', jenga: true, contador: 'Piezas colocadas en B',
+    desc: 'jenga/sacar-piezas-hmi: desarma la torre A (5 pisos) desde arriba con el nozzle vertical y la arma en la base B, que empieza con el piso 1. Toma cada pieza 2.7 mm sobre su cara, viaja a la altura de viaje y la suelta 2 mm sobre su lugar.',
+    objetos: [ { base:'J1' }, { base:'J2' } ],
+    piezas: () => [...torreJ('J1', JG.PISOS_A, JG.DIRULT_A), ...torreJ('J2', JG.PISOS_A, JG.DIRULT_A, 1)],
+    programa: programaArmar, cam: { pos:[1000, 40, 620], tgt:[380, 60, 70] },
+  },
 };
 
 // ---------- Línea de tiempo ----------
 function compilar(esc) {
   const ev = []; let cur = null, fn = '', t = 0;
   const VGO = 350, VMOVE = 160;
+  let curDir = DOWN;
   const tramo = (p, txt, v, min) => {
-    const q = toRobot(p);
+    const q = toRobot(p), dir = p.dir || DOWN;
     const d = cur ? Math.hypot(q[0]-cur[0], q[1]-cur[1], q[2]-cur[2]) : 0;
-    const dur = cur ? Math.max(min, d / v) : 0.01;
-    ev.push({ k:'mv', t0:t, t1:t+dur, a:cur || q, b:q, u:p.u || 0, fn, txt });
-    t += dur; cur = q;
+    const giro = Math.acos(Math.max(-1, Math.min(1, dir[0]*curDir[0] + dir[1]*curDir[1] + dir[2]*curDir[2])));
+    const dur = cur ? Math.max(min, d / v, giro * 0.8) : 0.01;
+    ev.push({ k:'mv', t0:t, t1:t+dur, a:cur || q, b:q, u:p.u || 0, da:curDir, db:dir, fn, txt });
+    t += dur; cur = q; curDir = dir;
   };
   const R = {
     fn: f => { fn = f; },
     go: (p, txt) => tramo(p, txt, VGO, 0.35),
-    move: (p, txt) => tramo(p, txt, VMOVE, 0.15),
+    move: (p, txt, v = VMOVE) => tramo(p, txt, v, 0.15),
     on:  () => { ev.push({ k:'on',  t0:t, t1:t+0.05, fn, txt:'On 8' });  t += 0.05; },
     off: () => { ev.push({ k:'off', t0:t, t1:t+0.05, fn, txt:'Off 8' }); t += 0.05; },
     wait: s => { ev.push({ k:'w', t0:t, t1:t+s, fn, txt:`Wait ${s}` }); t += s; },
@@ -244,8 +346,8 @@ function compilar(esc) {
 
 // ---------- Robot simplificado (C3, medidas aproximadas) ----------
 const D1 = 320, A1 = 100, L2 = 250, L3 = 250, D6 = 65, TOOL = 95.17;
-function ik(tip) {
-  const w = [tip[0], tip[1], tip[2] + TOOL + D6];
+function ik(tip, dir = DOWN) {
+  const w = [tip[0] - dir[0]*(TOOL + D6), tip[1] - dir[1]*(TOOL + D6), tip[2] - dir[2]*(TOOL + D6)];
   const th1 = Math.atan2(w[1], w[0]);
   const r = Math.hypot(w[0], w[1]) - A1, dz = w[2] - D1;
   const d = Math.min(Math.hypot(r, dz), L2 + L3 - 1e-3);
@@ -254,7 +356,7 @@ function ik(tip) {
   const j2 = [A1*h[0], A1*h[1], D1];
   const ea = a + b;
   const j3 = [j2[0] + L2*Math.cos(ea)*h[0], j2[1] + L2*Math.cos(ea)*h[1], j2[2] + L2*Math.sin(ea)];
-  return { th1, j2, j3, w, fl:[tip[0], tip[1], tip[2] + TOOL] };
+  return { th1, j2, j3, w, fl:[tip[0] - dir[0]*TOOL, tip[1] - dir[1]*TOOL, tip[2] - dir[2]*TOOL] };
 }
 
 // ---------- Three.js ----------
@@ -299,7 +401,24 @@ scene.add(traza);
 const loader = new GLTFLoader();
 const COL = { Infeed_Fixture:0x8f9bb0, Alignment_Fixture:0x9fae8f, Part_Tray:0xb7a58a, Block:0xd8833a, Token:0x3c7fc4, EOAT_Assembly_Suction:0x5a5d66 };
 const cache = {};
+const matPieza = new THREE.MeshStandardMaterial({ color:0xd9b27a, roughness:0.75 });
+const geoPieza = new THREE.BoxGeometry(75, 25, 15);
+const lineasPieza = new THREE.EdgesGeometry(geoPieza);
+let baseGeo = null;
+async function baseJenga() {
+  if (!baseGeo) baseGeo = new STLLoader().loadAsync('jenga/base/jenga_base.stl');
+  const g = await baseGeo;
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color:0xe0773a, roughness:0.6, side:THREE.DoubleSide }));
+  // STL de SolidWorks: Y = altura. Se acuesta con el hueco en (22, -9.842) del Local, torre hacia +X y -Y
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
 async function modelo(n) {
+  if (n === 'JengaPieza') {
+    const g = new THREE.Group(); g.add(new THREE.Mesh(geoPieza, matPieza));
+    g.add(new THREE.LineSegments(lineasPieza, new THREE.LineBasicMaterial({ color:0x8a6a3e })));
+    return g;
+  }
   if (!cache[n]) cache[n] = loader.loadAsync(`simulacion/modelos/${n}.glb`).then(g => {
     const o = g.scene; o.scale.setScalar(1000);
     o.traverse(c => { if (c.isMesh) { c.geometry.deleteAttribute('normal'); c.geometry = mergeVertices(c.geometry, 1e-6); c.geometry.computeVertexNormals(); c.material = new THREE.MeshStandardMaterial({ color:COL[n], roughness:0.6, metalness:0.05, flatShading:true, side:THREE.DoubleSide }); } });
@@ -316,10 +435,20 @@ async function cargar(clave) {
   jugando = false; $('play').textContent = '▶ Reproducir';
   const esc = ESCENAS[clave]; escena = esc;
   $('real').hidden = clave !== 'pnp';
-  $('titulo').textContent = esc.titulo; $('desc').textContent = esc.desc; $('fuente').textContent = esc.fuente;
+  $('titulo').textContent = esc.titulo; $('desc').textContent = esc.desc;
+  $('cntlbl').textContent = esc.contador || 'Piezas colocadas';
+  $('coordnota').hidden = !!esc.jenga;
+  $('nota').textContent = esc.jenga ? NOTA_J : `El brazo es un modelo simplificado del C3 (alturas y largos aproximados); los fixtures, la bandeja, las piezas y la ventosa son los modelos STEP reales de la escena. La duración total es la del ciclo medido en el simulador de RC+ (${esc.fuente}); el reparto entre movimientos es aproximado.`;
+  if (esc.cam) { cam.position.set(...esc.cam.pos); ctl.target.set(...esc.cam.tgt); }
+  else { cam.position.set(60, 980, 520); ctl.target.set(40, 330, 60); }
+  ctl.update();
   if (grupo) scene.remove(grupo);
   grupo = new THREE.Group(); scene.add(grupo);
   for (const ob of esc.objetos) {
+    if (ob.base) {
+      const m = await baseJenga(), L = LOCALS[ob.base];
+      m.position.set(L.o[0] + JG.OX, L.o[1] + JG.OY, 14); grupo.add(m); continue;
+    }
     const m = await modelo(ob.m); m.position.set(...ob.o); m.rotation.z = THREE.MathUtils.degToRad(ob.rz); grupo.add(m);
   }
   esc._piezas = [];
@@ -334,8 +463,60 @@ async function cargar(clave) {
   t = 0; dibujar();
 }
 
+// Jenga: la pieza se agarra si la punta está a menos de 6 mm de su superficie, y se
+// mueve rígida con la punta. Al soltar en vertical cae a su piso; en horizontal, a la mesa.
+function distCaja(tip, p) {
+  const a = -THREE.MathUtils.degToRad(p.rz), dx = tip[0]-p.pos[0], dy = tip[1]-p.pos[1], dz = tip[2]-p.pos[2];
+  const lx = dx*Math.cos(a) - dy*Math.sin(a), ly = dx*Math.sin(a) + dy*Math.cos(a);
+  const ex = Math.max(0, Math.abs(lx) - 37.5), ey = Math.max(0, Math.abs(ly) - 12.5), ez = Math.max(0, Math.abs(dz) - 7.5);
+  return Math.hypot(ex, ey, ez);
+}
+function estadoJenga(tt) {
+  const piezas = escena._piezas.map(p => ({ pos:[...p.p], rz:p.rz }));
+  let tip = tl.ev.find(e => e.k === 'mv').b, u = 0, dir = DOWN, vac = false, ag = -1, ofs = null, rz0 = 0, u0 = 0, ev = tl.ev[0], cnt = 0;
+  const seguir = () => {
+    if (ag < 0) return;
+    const r = THREE.MathUtils.degToRad(u - u0), c = Math.cos(r), s = Math.sin(r);
+    piezas[ag].pos = [tip[0] + ofs[0]*c - ofs[1]*s, tip[1] + ofs[0]*s + ofs[1]*c, tip[2] + ofs[2]];
+    piezas[ag].rz = rz0 + (u - u0);
+  };
+  const agarrar = () => {
+    let best = -1, bd = 6;
+    piezas.forEach((p, i) => { const d = distCaja(tip, p); if (d < bd) { bd = d; best = i; } });
+    ag = best;
+    if (ag >= 0) { ofs = piezas[ag].pos.map((v, i) => v - tip[i]); rz0 = piezas[ag].rz; u0 = u; }
+  };
+  for (const e of tl.ev) {
+    if (e.t0 > tt) break;
+    ev = e;
+    if (e.k === 'mv') {
+      const f = Math.min(1, (tt - e.t0) / (e.t1 - e.t0 || 1)), s = f*f*(3 - 2*f);
+      tip = e.a.map((v, i) => v + (e.b[i] - v) * s);
+      u = u + (e.u - u) * s;
+      const d = e.da.map((v, i) => v + (e.db[i] - v) * s), L = Math.hypot(...d) || 1;
+      dir = d.map(v => v / L);
+      seguir();
+      if (f < 1) break;
+      u = e.u; dir = e.db;
+      if (vac && ag < 0) agarrar();                       // el vacío se prende antes de tocar (a 3 cm)
+    } else if (e.k === 'on') {
+      vac = true; agarrar();
+    } else if (e.k === 'off') {
+      vac = false;
+      if (ag >= 0) {
+        const p = piezas[ag];
+        p.pos[2] = Math.abs(dir[2]) > 0.7 ? Math.max(7.5, Math.round((p.pos[2] - 7.5) / 15) * 15 + 7.5) : 7.5;
+        cnt++;
+      }
+      ag = -1;
+    }
+  }
+  return { piezas, tip, u, dir, vac, ev, colocadas: cnt };
+}
+
 // Estado en el instante t: se recalcula desde el principio (determinista)
 function estado(tt) {
+  if (escena.jenga) return estadoJenga(tt);
   const piezas = escena._piezas.map(p => ({ pos:[...p.p], rz:p.rz }));
   let tip = tl.ev.find(e => e.k === 'mv').b, u = 0, vac = false, agarrada = -1, gRz0 = 0, u0 = 0, ev = tl.ev[0], colocadas = 0;
   for (const e of tl.ev) {
@@ -366,10 +547,12 @@ function dibujar() {
   if (!tl) return;
   const s = estado(t);
   s.piezas.forEach((p, i) => { const o = escena._piezas[i].obj; o.position.set(...p.pos); o.rotation.z = THREE.MathUtils.degToRad(p.rz); });
-  const k = ik(s.tip);
+  const dir = s.dir || DOWN, k = ik(s.tip, dir);
   entre(lk[0], [0,0,200], [0,0,D1]); entre(lk[1], [0,0,D1], k.j2); entre(lk[2], k.j2, k.j3); entre(lk[3], k.j3, k.w); entre(lk[4], k.w, k.fl);
   jt[0].position.set(0,0,D1); jt[1].position.set(...k.j2); jt[2].position.set(...k.j3); jt[3].position.set(...k.w);
-  herramienta.position.set(...k.fl); herramienta.rotation.z = k.th1 + THREE.MathUtils.degToRad(s.u);
+  herramienta.position.set(...k.fl);
+  if (Math.abs(dir[2] + 1) < 1e-3) { herramienta.quaternion.identity(); herramienta.rotation.z = k.th1 + THREE.MathUtils.degToRad(s.u); }
+  else herramienta.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(...dir));
   $('fn').textContent = s.ev.fn; $('linea').innerHTML = `<code>${s.ev.txt}</code>`;
   $('tcp').textContent = s.tip.map(v => v.toFixed(1)).join(', ');
   $('vac').textContent = s.vac ? 'On' : 'Off'; $('cnt').textContent = s.colocadas;

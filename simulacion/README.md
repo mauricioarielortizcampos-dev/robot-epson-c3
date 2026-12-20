@@ -7,6 +7,19 @@ Scene of the EPSON RC+ 5.0 simulator cell used by the simulator versions of
 **View it in 3D:** [`simulacion.html`](../simulacion.html) (on the project website). It shows the cell with the
 real models and animates each program's path step by step, with the SPEL+ line being executed.
 
+The page also has two **Jenga** tabs, made from [`jenga/sacar-piezas-hmi/`](../jenga/sacar-piezas-hmi/)
+with the layout of the real cell (Local 1 = tower A at 322.214, 290.529; Local 2 = base B at 361.230,
+−88.671; see [`config/`](../config/)) and the base model from [`jenga/base/`](../jenga/base/):
+
+- **Sacar piezas (QUITAR):** 10-floor tower, pulls pieces 7-3, 7-1 (floor in Y, through the −Y face), 6-2
+  (floor in X, through the front) and 5-1, as in the real tests of 2026-12-20. The nozzle turns from
+  vertical to horizontal in front of the tower, goes 4 mm into the piece end, pulls it out in a straight
+  line and drops it away from the tower.
+- **Armar torre (ARMAR):** takes a 5-floor tower A apart from the top and builds it on base B.
+
+The Jenga tabs use ideal geometry (floor 1 on the table, no per-tower calibration offsets), and their times
+come from the program speeds, not from a measurement.
+
 ## Files
 
 | File | What it is |
