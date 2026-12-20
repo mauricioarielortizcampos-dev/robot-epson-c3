@@ -60,6 +60,8 @@ Double GiroY
 Double GiroBase
 Integer LocalT(1)
 Double ZBase(1)
+Double AjusteArribaX(1)   ' mm extra en X al bajar con el nozzle vertical, por torre
+Double AjusteArribaY(1)   ' mm extra en Y al bajar con el nozzle vertical, por torre
 Double OffsetX
 Double OffsetY
 Boolean Ensayo            ' True = se acerca a SepEnsayo mm y no toca nada
@@ -149,7 +151,7 @@ Fend
 
 Function Configurar
 	' ===== PUESTA EN MARCHA =====
-	Ensayo = True            ' True = solo ensayo (se acerca a SepEnsayo mm y no toca nada)
+	Ensayo = False            ' True = solo ensayo (se acerca a SepEnsayo mm y no toca nada)
 	PotenciaAlta = False       ' True = potencia normal (solo con todo probado)
 	SepEnsayo = 10
 	' ============================
@@ -164,8 +166,12 @@ Function Configurar
 	OffsetX = 22.0
 	OffsetY = -9.842
 
-	ZBase(0) = -10.5      ' medido en el robot real: piso 6 centrado en Z = 72 (Local 1)
-	ZBase(1) = -2
+	ZBase(0) = -9.5       ' Tool 3 (88.827 mm). Ensayo 20/12: el nozzle quedaba 2-3 mm alto con -7.0
+	ZBase(1) = -11.3      ' Tool 3. Ensayo 20/12: el nozzle quedaba 5 mm bajo con -16.3
+	AjusteArribaX(0) = 4  ' mm extra en X al bajar con el nozzle vertical en la torre A (ensayo 20/12: quedaba 4 mm hacia el robot)
+	AjusteArribaY(0) = -2 ' mm extra en Y al bajar con el nozzle vertical en la torre A (ensayo 20/12: quedaba 2 mm hacia +Y)
+	AjusteArribaY(1) = -1 ' torre B (ensayo 20/12: centro 1 mm hacia -Y)
+	AjusteArribaX(1) = 2  ' torre B (ensayo 20/12: centro 2 mm hacia +X)
 
 	LocalT(0) = 1
 	LocalT(1) = 2
@@ -183,7 +189,7 @@ Function Configurar
 	PickPresion = 0
 	MargenSeguro = 30
 	Aprox = 30
-	PresionLateral = -10       ' el nozzle se detiene 10 mm antes de la cara calculada (antes 0.5: empujaba la pieza 1-2 cm)
+	PresionLateral = 4         ' Tool 3: el nozzle entra 4 mm en la pieza (lo mismo que hacia -10 con Tool 1, que agarraba bien)
 	AlejarSoltar = 50         ' mm que retrocede despues de sacar la pieza (si no alcanza, baja de 25 en 25)
 	SepEntrada = 80
 	VelLenta = 50
@@ -204,7 +210,7 @@ Function Preparar_Robot
 	Accel 20, 20
 	SpeedS VelRapida
 	AccelS 3000
-	Tool 1
+	Tool 3
 Fend
 
 
@@ -581,7 +587,7 @@ Function Se_Puede_Quitar(t As Integer, piso As Integer, iPos As Integer) As Bool
 
 	If Local_OK(t) = False Then Exit Function
 	Calcular_ZViaje()
-	Tool 1
+	Tool 3
 	If Alcanza(t, piso, iPos) = False Then
 		gMsg$ = "Out of the robot reach"
 		Print gDiag$
@@ -706,7 +712,7 @@ Fend
 ' P101 = nozzle hacia abajo, sobre la cara de arriba de la pieza
 Function Punto_Arriba(t As Integer, piso As Integer, iPos As Integer)
 	Calcular_Pos(Dir_Piso(piso), iPos)
-	P101 = Retract_Safe :X(OffsetX + PosX) :Y(OffsetY + PosY) :Z(ZBase(t) + piso * AltoPieza) +U(GiroBase + PosU)
+	P101 = Retract_Safe :X(OffsetX + PosX + AjusteArribaX(t)) :Y(OffsetY + PosY + AjusteArribaY(t)) :Z(ZBase(t) + piso * AltoPieza) +U(GiroBase + PosU)
 	PLocal(101) = LocalT(t)
 Fend
 
@@ -720,7 +726,7 @@ Function Tarea_Armar
 
 	OnErr GoTo ErrArmar
 	Calcular_ZViaje()
-	Tool 1
+	Tool 3
 	If Se_Puede_Armar() = False Then GoTo FinArmar
 	If Local_OK(0) = False Then GoTo FinArmar
 	If Local_OK(1) = False Then GoTo FinArmar
@@ -809,7 +815,7 @@ Function Tomar_Arriba(t As Integer, piso As Integer, iPos As Integer)
 	Go P101 :Z(ZViaje)
 	Move P101 :Z(zTop + MargenSeguro)
 	SpeedS VelVertical
-	Move P101 +Z(18)        ' toma la pieza 4 mm mas arriba de la cara calculada
+	Move P101 +Z(2.7)       ' Tool 3: misma altura real que +Z(18) con Tool 1
 	On SalidaVacio
 	Wait TiempoVacio
 	Move P101 :Z(zTop + MargenSeguro)
@@ -827,7 +833,7 @@ Function Colocar_Arriba(t As Integer, piso As Integer, iPos As Integer)
 	Go P101 :Z(ZViaje)
 	Move P101 :Z(zTop + MargenSeguro)
 	SpeedS VelVertical
-	Move P101 +Z(4)
+	Move P101 +Z(2)         ' suelta la pieza 2 mm sobre su lugar
 	Off SalidaVacio
 	Wait TiempoSoltar
 	Move P101 :Z(zTop + MargenSeguro)

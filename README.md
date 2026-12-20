@@ -24,7 +24,7 @@ with an interactive Jenga tower) | **[3D simulator scene](https://mauricioarielo
 |---|---|---|
 | 1 | Pick and place: infeed, alignment, tray | ✅ points taught on the robot, ⏳ one move to review (C2) |
 | 2 | Stacking: alternating tower of 12 pieces | ✅ full cycle in the simulator, ⏳ P10–P12 to teach on the robot |
-| 3 | Jenga: build the tower, turning each floor 90° | ✅ program written, ⏳ tool and travel height to fix (C7, C8) |
+| 3 | Jenga: build the tower, turning each floor 90° | ✅ HMI version builds a real tower with the measured `Tool 3` (C8); ⏳ 18-floor travel height to check (C7) |
 | 4 | Jenga: pull pieces from the tower | ✅ floors in X and in Y pulled on the real robot with the HMI version (C10); tight pieces still knock the tower |
 | 5 | Jenga: pull pieces and place them on top | ⏳ unfinished, stopped by error 4066 |
 | 6 | Photos and video of the robot | ⏳ to do |
@@ -43,7 +43,7 @@ robot. 6 of 10 checks pass. C10 was then checked on the real robot (2026-12-20).
 | C5 | Stacking | Last block pick height vs simulator cell | 16 mm | 16 mm | **PASS** |
 | C6 | Jenga build | Smallest gap between pieces in a level | 0.5 mm | > 0 mm | **PASS** |
 | C7 | Jenga build | Carried piece clears the finished 18-level tower | -39.4 mm (fits up to 15 levels) | > 0 mm | **REVISE** |
-| C8 | Jenga build | Same tool as the other programs | Tool 8 | Tool 1 | **REVISE** |
+| C8 | Jenga build | One measured tool for building and pulling | `Tool 3` in `sacar-piezas-hmi/` | one tool | **PASS** |
 | C9 | Jenga pull | Straight pull vs piece length | 105 mm | > 75 mm | **PASS** |
 | C10 | Jenga pull | Planned pieces reachable (floors 5, 6, 7) | 3 of 3 on the real robot (`sacar-piezas-hmi/`) | 3 of 3 | **PASS** |
 
@@ -60,6 +60,11 @@ table is at Z = 0 of the robot and the piece hangs 15 mm below the nozzle. Two f
 | Raise `ZViaje` above 285 mm | allows the full 18 floors, if the arm reaches that height |
 
 **C8.** `jenga/armar-torre/Main.prg` selects `Tool 8`, but the current points are for `Tool 1`.
+The HMI version ([`jenga/sacar-piezas-hmi/`](jenga/sacar-piezas-hmi/)) uses one tool for building and
+pulling, `Tool 3` = (−0.014, 2.923, 88.827). It was measured with the 4-point method and corrected with
+test-mode runs on the real robot (the nozzle stopped 20 mm short with the first value, 108.827 mm). The
+old `Tool 1` (74.499 mm) was 14.3 mm too short, which had been hidden by hand-tuned offsets. On
+2026-12-20 the robot built a real tower with it without problems.
 
 **C10.** Floors alternate direction, so the pieces of the floors in Y come out through a side face.
 The old program (`jenga/sacar-piezas/`) skips them until `Ori_Derecha` is taught. The HMI version
@@ -202,7 +207,7 @@ python plots.py     # results/*.png
 ## Next steps
 
 1. Review the `-Z(5)` move in pick and place (C2).
-2. Fix the tool and the travel height in the Jenga building program (C7, C8).
+2. ~~Fix the tool in the Jenga building program (C8).~~ Done with `Tool 3`. Still to check: travel height for an 18-floor tower (C7).
 3. ~~Teach `Ori_Derecha` and pull the remaining pieces (C10).~~ Done with the HMI version, without `Ori_Derecha`. Next: handle tight pieces.
 4. Teach P10–P12 and run the stacking cycle on the real robot.
 5. Add photos and video of the three tasks.

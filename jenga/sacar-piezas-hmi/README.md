@@ -14,7 +14,8 @@ the whole path is reachable. That is how the pieces of the floors in Y can be pu
 |---|---|
 | `Main.prg` | Complete program (project `jengaHMIred` in RC+ 5.0) |
 
-The points are the same as in [`../puntos.csv`](../puntos.csv). This program only uses `Retract_Safe`.
+The points are the same as in [`../puntos.csv`](../puntos.csv), except `Retract_Safe`, which was converted to
+`Tool 3`: (344.877, 30.306, 231.299, 29.889, 0.002, −179.992). This program only uses `Retract_Safe`.
 
 ## How it works
 
@@ -43,6 +44,17 @@ Controller TCP/IP settings: Port 201 = HMI IP (192.168.50.10), port 2001, CRLF; 
 port 9090, CRLF. The controller is 192.168.50.3.
 
 `Ensayo = True` and `PotenciaAlta = False` (Power Low) in `Configurar` are the safe start values.
+The uploaded file has `Ensayo = False`, as used for the real tests; switch with `ENSAYO 1` / `ENSAYO 0`.
+
+## Tool and calibration (2026-12-20)
+
+- `Tool 3` = (−0.014, 2.923, 88.827), used for pulling and building.
+- Tower A (Local 1): `ZBase(0) = −9.5`. Tower B (Local 2 = 361.230, −88.671, 0): `ZBase(1) = −11.3`.
+- Horizontal pull: `PresionLateral = 4` (the nozzle goes 4 mm into the piece end so the suction cup seals).
+- Building (`ARMAR`, nozzle vertical): picks 2.7 mm above the top face of tower A, releases 2 mm above its
+  place on tower B. Small per-tower offsets measured in test mode: `AjusteArribaX/Y` = (+4, −2) mm on A
+  and (+2, −1) mm on B.
+- `ARMAR` takes tower A apart from the top and builds it on base B. Tested for real on 2026-12-20.
 
 ## Results on the real robot (2026-12-20)
 
