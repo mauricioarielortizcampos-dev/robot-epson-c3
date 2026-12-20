@@ -23,7 +23,7 @@ with an interactive Jenga tower) | **[3D simulator scene](https://mauricioarielo
 | Part | Content | Status |
 |---|---|---|
 | 1 | Pick and place: infeed, alignment, tray | ✅ points taught on the robot, ⏳ one move to review (C2) |
-| 2 | Stacking: alternating tower of 12 pieces | ✅ full cycle in the simulator; also run on the real robot in the combined pick and place + stacking project (`ESTEBSSN`, not uploaded yet), ⏳ the version here still has the simulator P10–P12 |
+| 2 | Stacking: alternating tower of 12 pieces | ✅ full cycle in the simulator; also run on the real robot in the combined pick and place + stacking project (`PickAndPlaceFinal`, not uploaded yet), ⏳ the version here still has the simulator P10–P12 |
 | 3 | Jenga: build the tower, turning each floor 90° | ✅ HMI version builds a real tower with the measured `Tool 3` (C8) and travels above an 18-floor tower (C7) |
 | 4 | Jenga: pull pieces from the tower | ✅ floors in X and in Y pulled on the real robot with the HMI version (C10); tight pieces still knock the tower |
 | 5 | Jenga: pull pieces and place them on top | ⏳ unfinished, stopped by error 4066 |

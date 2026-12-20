@@ -9,7 +9,7 @@ to restore them (*Robot Manager → Tools / Locals*, or `TlSet` / `Local` in the
 | Tool | X | Y | Z | U | V | W | Used by |
 |---|---|---|---|---|---|---|---|
 | 1 | −0.762 | −2.677 | 74.499 | 0 | 0 | 0 | old Jenga programs (14.3 mm too short for the real nozzle) |
-| 2 | 0.000 | 0.000 | 150.500 | 0 | 0 | 180 | pick and place + stacking (`ESTEBSSN`) |
+| 2 | 0.000 | 0.000 | 150.500 | 0 | 0 | 180 | pick and place + stacking (`PickAndPlaceFinal`, formerly `ESTEBSSN`) |
 | **3** | **−0.014** | **2.923** | **88.827** | 0 | 0 | 0 | **Jenga with HMI (`jengaHMIred`)**: measured with the 4-point method, Z corrected in test mode |
 
 ```
@@ -33,16 +33,16 @@ Local 1, XY(322.214, 290.529, 0, 0, 0, 0)
 Local 2, XY(361.230, -88.671, 0, 0, 0, 0)
 ```
 
-> **Warning.** `ESTEBSSN` (pick and place + stacking) uses Locals 1, 2, 3 and 8 for the infeed,
+> **Warning.** `PickAndPlaceFinal` (pick and place + stacking, formerly `ESTEBSSN`) uses Locals 1, 2, 3 and 8 for the infeed,
 > alignment station and tray. Locals 1 and 2 now hold the Jenga bases and Locals 3 and 8 are empty, so
-> `ESTEBSSN` will not work until its Locals are taught again. Those values were not saved anywhere.
+> `PickAndPlaceFinal` will not work until its Locals are taught again. Those values were not saved anywhere.
 
 ## Points
 
 | File | Project | Notes |
 |---|---|---|
 | [`puntos-jengaHMIred.csv`](puntos-jengaHMIred.csv) | `jengaHMIred` (Jenga with HMI) | Only `Retract_Safe` is used. It is written for `Tool 3`: (344.877, 30.306, 231.299, 29.889, 0.002, −179.992) |
-| [`puntos-ESTEBSSN.csv`](puntos-ESTEBSSN.csv) | `ESTEBSSN` (pick and place + stacking) | Taught with `Tool 2`, in Locals 1, 2, 3 and 8 |
+| [`puntos-PickAndPlaceFinal.csv`](puntos-PickAndPlaceFinal.csv) | `PickAndPlaceFinal` (pick and place + stacking) | Taught with `Tool 2`, in Locals 1, 2, 3 and 8 |
 
 Converted from the RC+ `Points.pts` files (the originals contain machine identifiers). Columns: point,
 label, local, X, Y, Z, U, V, W, hand, elbow, wrist, J4 flag, J6 flag, description.
