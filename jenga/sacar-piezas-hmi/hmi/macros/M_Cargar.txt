@@ -1,0 +1,11 @@
+macro_command main()
+char CMD[20]="CARGAR            "
+short n, d
+GetData(n, "P02HMI#1", LW, 10, 1)
+GetData(d, "P02HMI#1", LW, 11, 1)
+DEC2ASCII(n, CMD[7], 2)
+DEC2ASCII(d, CMD[10], 1)
+CMD[18]=0x0D
+CMD[19]=0x0A
+OUTPORT(CMD[0], "OutPut To Robot", 20)
+end macro_command

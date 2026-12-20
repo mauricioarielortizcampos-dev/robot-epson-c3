@@ -1,0 +1,6 @@
+macro_command main()
+char CMD[20]="ENSAYO 0          "
+CMD[18]=0x0D
+CMD[19]=0x0A
+OUTPORT(CMD[0], "OutPut To Robot", 20)
+end macro_command

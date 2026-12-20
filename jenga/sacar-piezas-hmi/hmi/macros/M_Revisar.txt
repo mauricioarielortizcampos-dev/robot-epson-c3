@@ -1,0 +1,11 @@
+macro_command main()
+char CMD[20]="REVISAR           "
+short p, q
+GetData(p, "P02HMI#1", LW, 12, 1)
+GetData(q, "P02HMI#1", LW, 13, 1)
+DEC2ASCII(p, CMD[8], 2)
+DEC2ASCII(q, CMD[11], 1)
+CMD[18]=0x0D
+CMD[19]=0x0A
+OUTPORT(CMD[0], "OutPut To Robot", 20)
+end macro_command

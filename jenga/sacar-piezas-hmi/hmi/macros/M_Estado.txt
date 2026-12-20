@@ -1,0 +1,138 @@
+macro_command main()
+char c[2]
+char R[1024]
+char L[64]
+char MSG[36]
+bool lamp[54]
+bool peligro[1]
+short D[18]
+short n, k, i, j, m, idx, dig
+short estado, ensayo, altura, dir1
+short p, q, e1, e2, e3, hay, malo
+short nb, nl, hb, rl, ii, last
+k = 0
+nb = 0
+nl = 0
+hb = 0
+while 1
+  // The robot sends its status line every 0.3 s; INPORT2 collects what arrived
+  hb = hb + 1
+  if hb > 30000 then
+    hb = 0
+  end if
+  // Diagnostic: LW105 = bytes received, LW106 = lines, LW107 = last line length, LW108 = reads
+  SetData(hb, "P02HMI#1", LW, 108, 1)
+  // INPORT2 returns whatever arrives within 400 ms (rl = number of bytes)
+  rl = 0
+  INPORT2(R[0], "InPut Fr Robot", rl, 400)
+  if rl > 0 then
+    last = rl - 1
+    if last > 1023 then
+      last = 1023
+    end if
+    for ii = 0 to last
+      c[0] = R[ii]
+      nb = nb + 1
+      if nb > 30000 then
+        nb = 0
+      end if
+      if c[0] == 0x0A then
+        nl = nl + 1
+        if nl > 30000 then
+          nl = 0
+        end if
+        SetData(k, "P02HMI#1", LW, 107, 1)
+        if k >= 59 then
+          estado = L[0] - 48
+          ensayo = L[1] - 48
+          altura = (L[2] - 48) * 10 + (L[3] - 48)
+          dir1 = L[4] - 48
+          SetData(estado, "P02HMI#1", LW, 100, 1)
+          SetData(ensayo, "P02HMI#1", LW, 101, 1)
+          SetData(altura, "P02HMI#1", LW, 102, 1)
+          SetData(dir1, "P02HMI#1", LW, 103, 1)
+          // LB100 is the top row of lamps (floor 18), LB151-153 the bottom row (floor 1)
+          for i = 0 to 17
+            m = 5 + i
+            dig = L[m] - 48
+            D[i] = dig
+            for j = 0 to 2
+              idx = (17 - i) * 3 + j
+              if dig % 2 == 1 then
+                lamp[idx] = 1
+              else
+                lamp[idx] = 0
+              end if
+              dig = dig / 2
+            next
+          next
+          SetData(lamp[0], "P02HMI#1", LB, 100, 54)
+          for i = 0 to 35
+            m = 23 + i
+            MSG[i] = L[m]
+          next
+          SetData(MSG[0], "P02HMI#1", LW, 200, 36)
+          // Warning LB200 (and LW104 = 1): removing piece q of floor p (LW12, LW13)
+          // would leave that floor with no center piece and only one edge
+          malo = 0
+          GetData(p, "P02HMI#1", LW, 12, 1)
+          GetData(q, "P02HMI#1", LW, 13, 1)
+          if p >= 1 then
+            if p <= 18 then
+              if q >= 1 then
+                if q <= 3 then
+                  idx = p - 1
+                  dig = D[idx]
+                  e1 = dig % 2
+                  dig = dig / 2
+                  e2 = dig % 2
+                  dig = dig / 2
+                  e3 = dig % 2
+                  hay = 0
+                  if q == 1 then
+                    hay = e1
+                    e1 = 0
+                  end if
+                  if q == 2 then
+                    hay = e2
+                    e2 = 0
+                  end if
+                  if q == 3 then
+                    hay = e3
+                    e3 = 0
+                  end if
+                  if hay == 1 then
+                    if e2 == 0 then
+                      if e1 + e3 < 2 then
+                        malo = 1
+                      end if
+                    end if
+                  end if
+                end if
+              end if
+            end if
+          end if
+          if malo == 1 then
+            peligro[0] = 1
+          else
+            peligro[0] = 0
+          end if
+          SetData(peligro[0], "P02HMI#1", LB, 200, 1)
+          SetData(malo, "P02HMI#1", LW, 104, 1)
+        end if
+        k = 0
+      else
+        if c[0] <> 0x0D then
+          if k < 64 then
+            L[k] = c[0]
+            k = k + 1
+          end if
+        end if
+      end if
+    next
+  end if
+  SetData(nb, "P02HMI#1", LW, 105, 1)
+  SetData(nl, "P02HMI#1", LW, 106, 1)
+  DELAY(20)
+wend
+end macro_command

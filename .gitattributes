@@ -3,3 +3,6 @@
 *.SLDPRT binary
 *.3MF binary
 *.stl binary
+*.emtp binary
+*.exob binary
+*.png binary

@@ -1,0 +1,11 @@
+macro_command main()
+// Manda una linea vacia (CR LF) cada segundo al robot.
+// Asi el HMI vuelve a abrir el puerto 201 solo si el robot se reinicia.
+char CMD[2]
+CMD[0]=0x0D
+CMD[1]=0x0A
+while 1
+OUTPORT(CMD[0], "OutPut To Robot", 2)
+DELAY(1000)
+wend
+end macro_command

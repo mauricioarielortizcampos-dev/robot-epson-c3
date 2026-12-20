@@ -13,6 +13,7 @@ the whole path is reachable. That is how the pieces of the floors in Y can be pu
 | File | What it is |
 |---|---|
 | `Main.prg` | Complete program (project `jengaHMIred` in RC+ 5.0) |
+| [`hmi/`](hmi/) | HMI project for EasyBuilder Pro (`.emtp`, compiled `.exob`), the code of its macros and a guide |
 
 The points are the same as in [`../puntos.csv`](../puntos.csv), except `Retract_Safe`, which was converted to
 `Tool 3`: (344.877, 30.306, 231.299, 29.889, 0.002, −179.992). This program only uses `Retract_Safe`.
