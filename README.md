@@ -87,7 +87,8 @@ cleanly; tight pieces usually knock the tower over, because the robot has no for
 | Item | Value |
 |---|---|
 | Robot | Epson C3, 6 axes (the simulator uses the C3-A600S) |
-| Tool | Vacuum nozzle, `Tool 1`, TCP at the tip |
+| Tool | Vacuum nozzle, TCP at the tip: `Tool 3` (Jenga with HMI), `Tool 2` (pick and place, stacking) |
+| Saved values | Tools, Locals, points and network: [`config/`](config/) |
 | Vacuum | digital output 8 (`On 8` picks, `Off 8` releases) |
 | Tokens and blocks | 6 mm high |
 | Jenga piece | 75 × 25 × 15 mm, 3 per floor |
