@@ -151,7 +151,7 @@ function programaPnP(R) {
 }
 
 // stacking/simulador: Config.inc, Main.prg y Stacking.prg
-const STK = { NF:6, NB:6, AF:6, AB:6, BLQ:[224,339,10], FCH:[209.167,372.951,10], TOR:[250,260,0], APROX:60 };
+const STK = { NF:10, NB:10, AF:6, AB:6, BLQ:[224,339,10], FCH:[209.167,372.951,10], TOR:[250,260,0], APROX:60 };
 function programaStack(R) {
   const RS = pt(0, 455.033, 16.07, 315.102);
   const P20 = pt(0, STK.BLQ[0], STK.BLQ[1], STK.BLQ[2]+STK.AB);
@@ -289,8 +289,8 @@ const ESCENAS = {
   },
   stack: {
     titulo: 'Stacking (simulador)',
-    ciclo: 106, fuente: 'ciclo de 106 s con Power Low, medido el 2026-11-23',
-    desc: 'stacking/simulador: arma una torre alternando bloque y ficha (6 + 6 piezas de 6 mm) hasta vaciar las dos pilas.',
+    ciclo: Math.round(106 * 20 / 12), fuente: 'estimado a partir del ciclo medido el 2026-11-23: 106 s para 12 piezas con Power Low, escalado a 20 piezas',
+    desc: 'stacking/simulador: arma una torre alternando bloque y ficha (10 + 10 piezas de 6 mm, como en el robot real) hasta vaciar las dos pilas, sin pasar por la estación de alineación.',
     objetos: [ { m:'Infeed_Fixture', o:[251.667, 386.111, 10], rz:180 } ],
     piezas: () => {
       const a = [];
@@ -438,7 +438,7 @@ async function cargar(clave) {
   $('titulo').textContent = esc.titulo; $('desc').textContent = esc.desc;
   $('cntlbl').textContent = esc.contador || 'Piezas colocadas';
   $('coordnota').hidden = !!esc.jenga;
-  $('nota').textContent = esc.jenga ? NOTA_J : `El brazo es un modelo simplificado del C3 (alturas y largos aproximados); los fixtures, la bandeja, las piezas y la ventosa son los modelos STEP reales de la escena. La duración total es la del ciclo medido en el simulador de RC+ (${esc.fuente}); el reparto entre movimientos es aproximado.`;
+  $('nota').textContent = esc.jenga ? NOTA_J : `El brazo es un modelo simplificado del C3 (alturas y largos aproximados); los fixtures, la bandeja, las piezas y la ventosa son los modelos STEP reales de la escena. La duración total sale del ciclo del simulador de RC+ (${esc.fuente}); el reparto entre movimientos es aproximado.`;
   if (esc.cam) { cam.position.set(...esc.cam.pos); ctl.target.set(...esc.cam.tgt); }
   else { cam.position.set(60, 980, 520); ctl.target.set(40, 330, 60); }
   ctl.update();

@@ -68,6 +68,12 @@ Values from [`stacking/simulador/Config.inc`](../stacking/simulador/Config.inc).
 was deduced from the token stack, which falls exactly in its slot; the program's block stack ends up about
 12 mm outside the fixture's block slot.
 
+The RC+ simulator scene and its program use 6 + 6 pieces. The **Stacking** tab of the 3D page uses
+10 blocks + 10 tokens, like the program run on the real robot
+([`pick-and-place-stacking/`](../pick-and-place-stacking/)), and also picks straight from the infeed
+without the alignment station. Its total time is estimated by scaling the measured 106 s for 12 pieces to
+20 pieces.
+
 ## Rebuilding the scene in RC+
 
 1. Open the project (`PickAndPlaceSimu` or `TorreBloques`) and open the simulator.
