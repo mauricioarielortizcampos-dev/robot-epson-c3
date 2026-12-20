@@ -18,21 +18,22 @@ with an interactive Jenga tower) | **[3D simulator scene](https://mauricioarielo
 
 ---
 
-## Status (2026-12-07)
+## Status (2026-12-20)
 
 | Part | Content | Status |
 |---|---|---|
 | 1 | Pick and place: infeed, alignment, tray | ✅ points taught on the robot, ⏳ one move to review (C2) |
-| 2 | Stacking: alternating tower of 12 pieces | ✅ full cycle in the simulator, ⏳ P10–P12 to teach on the robot |
+| 2 | Stacking: alternating tower of 12 pieces | ✅ full cycle in the simulator; also run on the real robot in the combined pick and place + stacking project (`ESTEBSSN`, not uploaded yet), ⏳ the version here still has the simulator P10–P12 |
 | 3 | Jenga: build the tower, turning each floor 90° | ✅ HMI version builds a real tower with the measured `Tool 3` (C8) and travels above an 18-floor tower (C7) |
 | 4 | Jenga: pull pieces from the tower | ✅ floors in X and in Y pulled on the real robot with the HMI version (C10); tight pieces still knock the tower |
 | 5 | Jenga: pull pieces and place them on top | ⏳ unfinished, stopped by error 4066 |
-| 6 | Photos and video of the robot | ⏳ to do |
+| 6 | Photos and video of the robot | ⏳ to do (the [3D simulation](simulacion.html) now also animates the Jenga programs) |
 
 ## Verification
 
 `calc/verify.py` reads the numbers from the SPEL+ programs and checks the geometry without the
-robot. 6 of 10 checks pass. C10 was then checked on the real robot (2026-12-20).
+robot. With the old programs 6 of 10 checks passed; C7, C8 and C10 were then solved in the HMI version and
+checked on the real robot (2026-12-20), so 9 of 10 pass now. Only C2 (pick and place) is still open.
 
 | Check | Task | What | Measured | Target | Status |
 |---|---|---|---|---|---|
