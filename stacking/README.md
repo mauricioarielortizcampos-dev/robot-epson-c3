@@ -1,5 +1,7 @@
 # Stacking: tower of blocks and tokens
 
+> **Earlier version.** The current program, run on the real robot, is in [`../pick-and-place-stacking/`](../pick-and-place-stacking/).
+
 Builds a tower alternating block and token until both stacks are empty: 6 + 6 pieces of 6 mm, 72 mm in total.
 
 ## Files

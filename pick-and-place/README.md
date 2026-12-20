@@ -1,5 +1,7 @@
 # Pick and place
 
+> **Earlier version.** The current program, run on the real robot, is in [`../pick-and-place-stacking/`](../pick-and-place-stacking/).
+
 Moves 3 tokens and then 3 blocks from the infeed to the tray, passing through the alignment station.
 
 1. **Infeed:** picks the top piece of the stack. The height drops 6 mm for each piece removed.

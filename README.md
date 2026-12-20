@@ -23,7 +23,7 @@ with an interactive Jenga tower) | **[3D simulator scene](https://mauricioarielo
 | Part | Content | Status |
 |---|---|---|
 | 1 | Pick and place: infeed, alignment, tray | ✅ points taught on the robot, ⏳ one move to review (C2) |
-| 2 | Stacking: alternating tower of 12 pieces | ✅ full cycle in the simulator; also run on the real robot in the combined pick and place + stacking project (`PickAndPlaceFinal`, not uploaded yet), ⏳ the version here still has the simulator P10–P12 |
+| 2 | Stacking: alternating tower of blocks and tokens | ✅ run on the real robot in [`pick-and-place-stacking/`](pick-and-place-stacking/), straight from the infeed (no alignment station); ⏳ its Locals must be taught again (now used by the Jenga) |
 | 3 | Jenga: build the tower, turning each floor 90° | ✅ HMI version builds a real tower with the measured `Tool 3` (C8) and travels above an 18-floor tower (C7) |
 | 4 | Jenga: pull pieces from the tower | ✅ floors in X and in Y pulled on the real robot with the HMI version (C10); tight pieces still knock the tower |
 | 5 | Jenga: pull pieces and place them on top | ⏳ unfinished, stopped by error 4066 |
@@ -106,12 +106,14 @@ different fixtures, so check them when you change task.
 
 | Task | What it does | Program | Points |
 |---|---|---|---|
-| Pick and place | 3 tokens, then 3 blocks, from infeed to tray | [`Program.prg`](pick-and-place/Program.prg) | [`puntos.csv`](pick-and-place/puntos.csv) |
+| **Pick and place + stacking (current)** | menu: pick and place, stacking straight from the infeed (no alignment station), or both | [`Program.prg`](pick-and-place-stacking/Program.prg) | [`puntos-PickAndPlaceFinal.csv`](config/puntos-PickAndPlaceFinal.csv) |
+| **Jenga with HMI (current)** | pull the chosen piece (floors in X and Y) and build the tower, from a Weintek HMI | [`Main.prg`](jenga/sacar-piezas-hmi/Main.prg), [`hmi/`](jenga/sacar-piezas-hmi/hmi/) | [`puntos-jengaHMIred.csv`](config/puntos-jengaHMIred.csv) |
+| Pick and place (earlier version) | 3 tokens, then 3 blocks, from infeed to tray | [`Program.prg`](pick-and-place/Program.prg) | [`puntos.csv`](pick-and-place/puntos.csv) |
 | Pick and place, simulator | same task, Locals, Tool and station points set in the program for the simulator scene | [`simulador/Program.prg`](pick-and-place/simulador/Program.prg) | [`puntos.csv`](pick-and-place/simulador/puntos.csv) |
-| Stacking | 6 blocks and 6 tokens in an alternating tower | [`Main.prg`](stacking/Main.prg), [`Stacking.prg`](stacking/Stacking.prg), [`Config.inc`](stacking/Config.inc) | [`puntos.csv`](stacking/puntos.csv) |
+| Stacking (earlier version) | 6 blocks and 6 tokens in an alternating tower | [`Main.prg`](stacking/Main.prg), [`Stacking.prg`](stacking/Stacking.prg), [`Config.inc`](stacking/Config.inc) | [`puntos.csv`](stacking/puntos.csv) |
 | Stacking, simulator | same task with fixed coordinates | [`stacking/simulador/`](stacking/simulador/) | computed in the program |
-| Jenga, build | up to 18 floors, 3 pieces per floor | [`armar-torre/Main.prg`](jenga/armar-torre/Main.prg) | [`puntos.csv`](jenga/puntos.csv) |
-| Jenga, pull | centre pieces of floors 5, 6 and 7 | [`sacar-piezas/Main.prg`](jenga/sacar-piezas/Main.prg) | [`puntos.csv`](jenga/puntos.csv) |
+| Jenga, build (earlier version) | up to 18 floors, 3 pieces per floor | [`armar-torre/Main.prg`](jenga/armar-torre/Main.prg) | [`puntos.csv`](jenga/puntos.csv) |
+| Jenga, pull (earlier version) | centre pieces of floors 5, 6 and 7 | [`sacar-piezas/Main.prg`](jenga/sacar-piezas/Main.prg) | [`puntos.csv`](jenga/puntos.csv) |
 | Jenga, play | pull 6 pieces and place them on top (unfinished) | [`experimental-jugar/Main.prg`](jenga/experimental-jugar/Main.prg) | [`puntos.csv`](jenga/puntos.csv) |
 
 ## Results
