@@ -37,6 +37,7 @@ Port `#201` (TCP 2001) receives orders, port `#202` (TCP 9090) sends a status li
 | `CARGAR n d` | Tower with `n` floors (2–18), last floor direction `d` (0 = X, 1 = Y) |
 | `REVISAR p q` | Checks if piece `q` (1–3) of floor `p` can be pulled, without moving |
 | `QUITAR p q` | Pulls that piece |
+| `ARMAR` | Takes tower A apart from the top and builds it on base B (needs only floor 1 on B) |
 | `ENSAYO 1` / `ENSAYO 0` | Test mode (approaches to 10 mm, touches nothing) / real mode |
 | `PAUSA` / `SEGUIR` | Pause after the current move / continue |
 
