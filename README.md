@@ -25,7 +25,7 @@ with an interactive Jenga tower) | **[3D simulator scene](https://mauricioarielo
 | 1 | Pick and place: infeed, alignment, tray | ✅ points taught on the robot, ⏳ one move to review (C2) |
 | 2 | Stacking: alternating tower of blocks and tokens | ✅ run on the real robot in [`pick-and-place-stacking/`](pick-and-place-stacking/), straight from the infeed (no alignment station); ⏳ its Locals must be taught again (now used by the Jenga) |
 | 3 | Jenga: build the tower, turning each floor 90° | ✅ HMI version builds a real tower with the measured `Tool 3` (C8) and travels above an 18-floor tower (C7) |
-| 4 | Jenga: pull pieces from the tower | ✅ floors in X and in Y pulled on the real robot with the HMI version (C10); tight pieces still knock the tower |
+| 4 | Jenga: pull pieces from the tower | ✅ floors in X and in Y pulled on the real robot with the HMI version (C10); final test at normal power: 7 pieces pulled in a row, tower stayed up; tight pieces still knock the tower |
 | 5 | Jenga: pull pieces and place them on top | ⏳ unfinished, stopped by error 4066 |
 | 6 | Photos and video of the robot | ⏳ to do (the [3D simulation](simulacion.html) now also animates the Jenga programs) |
 

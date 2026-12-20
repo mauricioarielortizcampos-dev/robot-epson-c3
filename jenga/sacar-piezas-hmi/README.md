@@ -46,7 +46,8 @@ Controller TCP/IP settings: Port 201 = HMI IP (192.168.50.10), port 2001, CRLF; 
 port 9090, CRLF. The controller is 192.168.50.3.
 
 `Ensayo = True` and `PotenciaAlta = False` (Power Low) in `Configurar` are the safe start values.
-The uploaded file has `Ensayo = False`, as used for the real tests; switch with `ENSAYO 1` / `ENSAYO 0`.
+The uploaded file has `Ensayo = False` and `PotenciaAlta = True` (normal power), as used for the final
+test; switch test mode with `ENSAYO 1` / `ENSAYO 0`. Use Power Low again after any change to the points or Locals.
 
 ## Tool and calibration (2026-12-20)
 
@@ -70,6 +71,9 @@ Tower of 10 floors, last floor in X, so odd floors are in Y and even floors in X
 | 6 | X | 2 | reachable | ✅ | ✅ removed |
 | 7 | Y | 1, 3 | reachable | ✅ (piece 3) | ✅ both removed |
 | 8 | X | 1, 3 | reachable | — | — |
+
+**Final test, normal power (2026-12-20):** with `PotenciaAlta = True` (Power High) the robot pulled
+**7 pieces in a row without the tower falling**.
 
 **Limitation:** loose pieces come out cleanly, but tight pieces usually knock the tower over. The
 robot works in open loop (no force or vacuum sensor), so it cannot feel how tight a piece is.

@@ -152,7 +152,7 @@ Fend
 Function Configurar
 	' ===== PUESTA EN MARCHA =====
 	Ensayo = False            ' True = solo ensayo (se acerca a SepEnsayo mm y no toca nada)
-	PotenciaAlta = False       ' True = potencia normal (solo con todo probado)
+	PotenciaAlta = True       ' True = potencia normal (solo con todo probado)
 	SepEnsayo = 10
 	' ============================
 
